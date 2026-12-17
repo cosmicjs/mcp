@@ -30,6 +30,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import {
   createBucketClientForRequest,
   withRequestContext,
+  type RequestContext,
 } from './client.js';
 import { withAgentRequestContext } from './dapiClient.js';
 import {
@@ -139,7 +140,7 @@ function getProtectedResourceMetadata(host: string) {
     authorization_servers: [],
     cosmic: {
       auth_model:
-        'Bucket-scoped bearer tokens. `Authorization: Bearer <read_key>` enables read-only tools; `Authorization: Bearer <read_key>:<write_key>` enables write tools as well. The write key may also be sent via the `X-Cosmic-Write-Key` header. Keys are issued in the Cosmic dashboard at https://app.cosmicjs.com under each bucket\'s API Access settings.',
+        'Bucket-scoped bearer tokens. `Authorization: Bearer cos_<token>` uses a scoped API token, created in the Cosmic dashboard under Account > API Tokens; its scopes decide which tools succeed. Bucket keys also work: `Authorization: Bearer <read_key>` enables read-only tools, and `Authorization: Bearer <read_key>:<write_key>` enables write tools as well. The write key may also be sent via the `X-Cosmic-Write-Key` header. Bucket keys are issued under each bucket\'s API Access settings at https://app.cosmicjs.com.',
     },
   };
 }
@@ -174,7 +175,7 @@ async function handleMcpRequest(
     return send401(
       res,
       'invalid_request',
-      'Missing Authorization header. Send `Authorization: Bearer <read_key>` for read-only access or `Authorization: Bearer <read_key>:<write_key>` for full access.',
+      'Missing Authorization header. Send `Authorization: Bearer <token>` with a scoped API token, or `Authorization: Bearer <read_key>` for read-only access or `Authorization: Bearer <read_key>:<write_key>` for full access.',
     );
   }
   const m = auth.match(/^Bearer\s+(.+)$/i);
@@ -182,12 +183,22 @@ async function handleMcpRequest(
     return send401(
       res,
       'invalid_request',
-      'Authorization header must be `Bearer <read_key>` or `Bearer <read_key>:<write_key>`.',
+      'Authorization header must be `Bearer <token>`, `Bearer <read_key>`, or `Bearer <read_key>:<write_key>`.',
     );
   }
   const bearerToken = m[1].trim();
   if (!bearerToken) {
     return send401(res, 'invalid_token', 'Empty bearer token.');
+  }
+
+  // Scoped API tokens carry their own permissions, which the Cosmic API
+  // enforces per request. Bucket keys never start with `cos_`.
+  if (bearerToken.startsWith('cos_') && !bearerToken.includes(':')) {
+    const client = createBucketClientForRequest({
+      bucketSlug,
+      token: bearerToken,
+    });
+    return serveMcp(req, res, { client, bucketSlug, hasWriteAccess: true });
   }
 
   // Cosmic uses separate read and write keys; the read key cannot write and
@@ -229,6 +240,14 @@ async function handleMcpRequest(
     writeKey,
   });
 
+  return serveMcp(req, res, { client, bucketSlug, hasWriteAccess });
+}
+
+async function serveMcp(
+  req: IncomingMessage,
+  res: ServerResponse,
+  ctx: RequestContext,
+): Promise<void> {
   let parsedBody: unknown = undefined;
   if (req.method === 'POST') {
     try {
@@ -264,7 +283,7 @@ async function handleMcpRequest(
   await mcpServer.connect(transport);
 
   await withRequestContext(
-    { client, bucketSlug, hasWriteAccess },
+    ctx,
     async () => {
       await transport.handleRequest(req, res, parsedBody);
     },

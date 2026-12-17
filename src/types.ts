@@ -4,7 +4,9 @@
 
 export interface CosmicConfig {
   bucketSlug: string;
-  readKey: string;
+  /** Scoped API token. When set, the Bucket keys are not used. */
+  token?: string;
+  readKey?: string;
   writeKey?: string;
 }
 

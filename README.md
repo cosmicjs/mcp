@@ -15,7 +15,15 @@ Cosmic operates a hosted streamable-HTTP MCP server. No install required.
 
 URL: `https://mcp.cosmicjs.com/v1/buckets/{bucket-slug}`
 
-Cosmic uses separate read and write keys per bucket. Authenticate with one of:
+Authenticate with a scoped API token (recommended):
+
+```
+Authorization: Bearer cos_<token>
+```
+
+Create the token in the Cosmic dashboard under **Account Settings** → **API Tokens**, scoped to the bucket, the actions the agent needs (for example `objects:read` and `objects:write`), and optionally specific object types. Scoped tokens always expire. The token's scopes decide which tools succeed; a tool outside them returns an error naming the missing action.
+
+Bucket keys still work. Cosmic uses separate read and write keys per bucket:
 
 ```
 Authorization: Bearer <read_key>                       # read-only tools
@@ -24,13 +32,11 @@ Authorization: Bearer <read_key>:<write_key>           # full access
 
 You can also send the write key out-of-band via the `X-Cosmic-Write-Key` header if your client can't colon-pack the bearer token. Keys are issued in your bucket's API Access settings in the Cosmic dashboard.
 
-Use the **read key** for read-only access (list/get tools), or the **write key** for full access including object creation, media upload, and AI generation.
-
 ### Claude Desktop (remote MCP)
 
 In Claude Desktop, **Settings -> Connectors -> Add custom connector**, enter:
 - URL: `https://mcp.cosmicjs.com/v1/buckets/your-bucket-slug`
-- Bearer token: `<read_key>` for read-only access, or `<read_key>:<write_key>` for full access
+- Bearer token: your scoped API token (`cos_...`), or bucket keys as `<read_key>` (read-only) or `<read_key>:<write_key>` (full access)
 
 ### Cursor (remote MCP)
 
@@ -82,15 +88,19 @@ The server requires the following environment variables:
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `COSMIC_BUCKET_SLUG` | Yes | Your Cosmic bucket slug |
-| `COSMIC_READ_KEY` | Yes | Bucket read key for read operations |
+| `COSMIC_TOKEN` | Yes, unless using bucket keys | Scoped API token (`cos_...`). Its scopes decide which tools succeed |
+| `COSMIC_READ_KEY` | Only without a token | Bucket read key for read operations |
 | `COSMIC_WRITE_KEY` | No | Bucket write key for write operations |
+
+When `COSMIC_TOKEN` is set, the bucket keys are ignored.
 
 ### Getting your credentials
 
 1. Log in to your [Cosmic dashboard](https://app.cosmicjs.com)
-2. Navigate to your bucket
-3. Go to **Settings** → **API Access**
-4. Copy your bucket slug, read key, and write key
+2. Go to **Account Settings** → **API Tokens** and create a token scoped to your bucket
+3. Copy the token (it is shown once) and your bucket slug
+
+To use bucket keys instead, copy the read and write keys from your bucket's **Settings** → **API Access**.
 
 ### Local stdio with Claude Desktop
 
@@ -107,8 +117,7 @@ If you prefer to run the MCP server locally rather than use the hosted endpoint,
       "args": ["@cosmicjs/mcp"],
       "env": {
         "COSMIC_BUCKET_SLUG": "your-bucket-slug",
-        "COSMIC_READ_KEY": "your-read-key",
-        "COSMIC_WRITE_KEY": "your-write-key"
+        "COSMIC_TOKEN": "cos_your-token"
       }
     }
   }
@@ -125,8 +134,7 @@ If you prefer to run the MCP server locally rather than use the hosted endpoint,
       "args": ["@cosmicjs/mcp"],
       "env": {
         "COSMIC_BUCKET_SLUG": "your-bucket-slug",
-        "COSMIC_READ_KEY": "your-read-key",
-        "COSMIC_WRITE_KEY": "your-write-key"
+        "COSMIC_TOKEN": "cos_your-token"
       }
     }
   }
@@ -248,8 +256,7 @@ bun run dev
 
 ```bash
 COSMIC_BUCKET_SLUG=your-bucket \
-COSMIC_READ_KEY=your-read-key \
-COSMIC_WRITE_KEY=your-write-key \
+COSMIC_TOKEN=cos_your-token \
 bun run start
 ```
 
