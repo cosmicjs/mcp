@@ -15,13 +15,13 @@ Cosmic operates a hosted streamable-HTTP MCP server. No install required.
 
 URL: `https://mcp.cosmicjs.com/v1/buckets/{bucket-slug}`
 
-Authenticate with a scoped API token (recommended):
+Authenticate with a project API token (recommended):
 
 ```
 Authorization: Bearer cos_<token>
 ```
 
-Create the token in the Cosmic dashboard under **Account Settings** → **API Tokens**, scoped to the bucket, the actions the agent needs (for example `objects:read` and `objects:write`), and optionally specific object types. Scoped tokens always expire. The token's scopes decide which tools succeed; a tool outside them returns an error naming the missing action.
+Create the token in the Cosmic dashboard under **Project settings** → **API tokens** (project admins and managers), limited to the bucket, the actions the agent needs (for example `objects:read` and `objects:write`), and optionally specific object types. The token's scopes decide which tools succeed; a tool outside them returns an error naming the missing action.
 
 Bucket keys still work. Cosmic uses separate read and write keys per bucket:
 
@@ -36,7 +36,7 @@ You can also send the write key out-of-band via the `X-Cosmic-Write-Key` header 
 
 In Claude Desktop, **Settings -> Connectors -> Add custom connector**, enter:
 - URL: `https://mcp.cosmicjs.com/v1/buckets/your-bucket-slug`
-- Bearer token: your scoped API token (`cos_...`), or bucket keys as `<read_key>` (read-only) or `<read_key>:<write_key>` (full access)
+- Bearer token: your project API token (`cos_...`), or bucket keys as `<read_key>` (read-only) or `<read_key>:<write_key>` (full access)
 
 ### Cursor (remote MCP)
 
@@ -88,7 +88,7 @@ The server requires the following environment variables:
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `COSMIC_BUCKET_SLUG` | Yes | Your Cosmic bucket slug |
-| `COSMIC_TOKEN` | Yes, unless using bucket keys | Scoped API token (`cos_...`). Its scopes decide which tools succeed |
+| `COSMIC_TOKEN` | Yes, unless using bucket keys | Project API token (`cos_...`). Its scopes decide which tools succeed |
 | `COSMIC_READ_KEY` | Only without a token | Bucket read key for read operations |
 | `COSMIC_WRITE_KEY` | No | Bucket write key for write operations |
 
@@ -97,7 +97,7 @@ When `COSMIC_TOKEN` is set, the bucket keys are ignored.
 ### Getting your credentials
 
 1. Log in to your [Cosmic dashboard](https://app.cosmicjs.com)
-2. Go to **Account Settings** → **API Tokens** and create a token scoped to your bucket
+2. Go to **Project settings** → **API tokens** and create a token limited to your bucket
 3. Copy the token (it is shown once) and your bucket slug
 
 To use bucket keys instead, copy the read and write keys from your bucket's **Settings** → **API Access**.

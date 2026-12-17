@@ -140,7 +140,7 @@ function getProtectedResourceMetadata(host: string) {
     authorization_servers: [],
     cosmic: {
       auth_model:
-        'Bucket-scoped bearer tokens. `Authorization: Bearer cos_<token>` uses a scoped API token, created in the Cosmic dashboard under Account > API Tokens; its scopes decide which tools succeed. Bucket keys also work: `Authorization: Bearer <read_key>` enables read-only tools, and `Authorization: Bearer <read_key>:<write_key>` enables write tools as well. The write key may also be sent via the `X-Cosmic-Write-Key` header. Bucket keys are issued under each bucket\'s API Access settings at https://app.cosmicjs.com.',
+        'Bucket-scoped bearer tokens. `Authorization: Bearer cos_<token>` uses a project API token, created in the Cosmic dashboard under Project settings > API tokens; its scopes decide which tools succeed. Bucket keys also work: `Authorization: Bearer <read_key>` enables read-only tools, and `Authorization: Bearer <read_key>:<write_key>` enables write tools as well. The write key may also be sent via the `X-Cosmic-Write-Key` header. Bucket keys are issued under each bucket\'s API Access settings at https://app.cosmicjs.com.',
     },
   };
 }
@@ -175,7 +175,7 @@ async function handleMcpRequest(
     return send401(
       res,
       'invalid_request',
-      'Missing Authorization header. Send `Authorization: Bearer <token>` with a scoped API token, or `Authorization: Bearer <read_key>` for read-only access or `Authorization: Bearer <read_key>:<write_key>` for full access.',
+      'Missing Authorization header. Send `Authorization: Bearer <token>` with a project API token, or `Authorization: Bearer <read_key>` for read-only access or `Authorization: Bearer <read_key>:<write_key>` for full access.',
     );
   }
   const m = auth.match(/^Bearer\s+(.+)$/i);
