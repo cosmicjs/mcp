@@ -10,11 +10,13 @@ export {
   handleGetObject,
   handleCreateObject,
   handleUpdateObject,
+  handleSaveDraft,
   handleDeleteObject,
   listObjectsSchema,
   getObjectSchema,
   createObjectSchema,
   updateObjectSchema,
+  saveDraftSchema,
   deleteObjectSchema,
 } from './objects.js';
 

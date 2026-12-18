@@ -22,11 +22,13 @@ import {
   handleGetObject,
   handleCreateObject,
   handleUpdateObject,
+  handleSaveDraft,
   handleDeleteObject,
   listObjectsSchema,
   getObjectSchema,
   createObjectSchema,
   updateObjectSchema,
+  saveDraftSchema,
   deleteObjectSchema,
 } from './tools/objects.js';
 
@@ -162,6 +164,10 @@ export function createServer(options: CreateServerOptions = {}): Server {
         case 'cosmic_objects_update': {
           const params = updateObjectSchema.parse(args);
           return toCallToolResult(await handleUpdateObject(params));
+        }
+        case 'cosmic_objects_save_draft': {
+          const params = saveDraftSchema.parse(args);
+          return toCallToolResult(await handleSaveDraft(params));
         }
         case 'cosmic_objects_delete': {
           const params = deleteObjectSchema.parse(args);

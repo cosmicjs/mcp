@@ -61,13 +61,15 @@ function getConnectionOptions(): ConnectionOptions {
 
 export function createBucketClientForRequest(opts: {
   bucketSlug: string;
-  readKey: string;
+  token?: string;
+  readKey?: string;
   writeKey?: string;
 }): CosmicClient {
   return createBucketClient({
     bucketSlug: opts.bucketSlug,
-    readKey: opts.readKey,
-    writeKey: opts.writeKey,
+    ...(opts.token
+      ? { token: opts.token }
+      : { readKey: opts.readKey, writeKey: opts.writeKey }),
     ...getConnectionOptions(),
   });
 }
@@ -76,6 +78,7 @@ let stdioSingleton: CosmicClient | null = null;
 
 export function getConfig(): CosmicConfig {
   const bucketSlug = process.env.COSMIC_BUCKET_SLUG;
+  const token = process.env.COSMIC_TOKEN?.trim() || undefined;
   const readKey = process.env.COSMIC_READ_KEY;
   const writeKey = process.env.COSMIC_WRITE_KEY;
 
@@ -83,8 +86,14 @@ export function getConfig(): CosmicConfig {
     throw new Error('COSMIC_BUCKET_SLUG environment variable is required');
   }
 
+  if (token) {
+    return { bucketSlug, token };
+  }
+
   if (!readKey) {
-    throw new Error('COSMIC_READ_KEY environment variable is required');
+    throw new Error(
+      'COSMIC_TOKEN (or COSMIC_READ_KEY) environment variable is required'
+    );
   }
 
   return {
@@ -105,12 +114,7 @@ export function getCosmicClient(): CosmicClient {
   }
 
   const config = getConfig();
-  stdioSingleton = createBucketClient({
-    bucketSlug: config.bucketSlug,
-    readKey: config.readKey,
-    writeKey: config.writeKey,
-    ...getConnectionOptions(),
-  });
+  stdioSingleton = createBucketClientForRequest(config);
   return stdioSingleton;
 }
 
@@ -119,13 +123,15 @@ export function hasWriteAccess(): boolean {
   if (ctx) {
     return ctx.hasWriteAccess;
   }
-  return !!process.env.COSMIC_WRITE_KEY;
+  // A scoped token's permissions are enforced by the API, which names the
+  // missing action when a write isn't allowed.
+  return !!process.env.COSMIC_TOKEN?.trim() || !!process.env.COSMIC_WRITE_KEY;
 }
 
 export function requireWriteAccess(): void {
   if (!hasWriteAccess()) {
     throw new Error(
-      'Write operations require a write key. In HTTP mode, send the bucket write key as the bearer token; in stdio mode, set COSMIC_WRITE_KEY.'
+      'Write operations require a scoped token or a write key. In HTTP mode, send `Bearer <token>` or `Bearer <read_key>:<write_key>`; in stdio mode, set COSMIC_TOKEN or COSMIC_WRITE_KEY.'
     );
   }
 }
