@@ -97,6 +97,17 @@ export const updateObjectSchema = z.object({
     .describe('Updated metadata fields'),
 });
 
+export const saveDraftSchema = z.object({
+  id: z.string().describe('Object ID to save a draft revision for'),
+  title: z.string().optional().describe('New object title'),
+  slug: z.string().optional().describe('New object slug'),
+  content: z.string().optional().describe('New object content'),
+  metadata: z
+    .record(z.unknown())
+    .optional()
+    .describe('Updated metadata fields'),
+});
+
 export const deleteObjectSchema = z.object({
   id: z.string().describe('Object ID to delete'),
   trigger_webhook: z
@@ -236,7 +247,7 @@ export const objectTools = [
     name: 'cosmic_objects_update',
     ...destructiveTool('Update object'),
     description:
-      'Update an existing object by ID. Only provided fields will be updated. Requires write access.',
+      'Update an existing object by ID. Only provided fields will be updated. Requires write access. A drafts-only token (drafts:write) can only update objects that are still drafts; use cosmic_objects_save_draft for published objects.',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -260,6 +271,38 @@ export const objectTools = [
           type: 'string',
           enum: ['published', 'draft'],
           description: 'New publication status',
+        },
+        metadata: {
+          type: 'object',
+          description: 'Updated metadata fields',
+        },
+      },
+      required: ['id'],
+    },
+  },
+  {
+    name: 'cosmic_objects_save_draft',
+    ...additiveTool('Save draft revision'),
+    description:
+      'Save changes to an object as a draft revision. The published version stays live and unchanged until someone publishes the draft in the Cosmic dashboard. Use this to propose edits for review, and with a drafts-only token (drafts:write) to change a published object.',
+    inputSchema: {
+      type: 'object' as const,
+      properties: {
+        id: {
+          type: 'string',
+          description: 'Object ID to save a draft revision for',
+        },
+        title: {
+          type: 'string',
+          description: 'New object title',
+        },
+        slug: {
+          type: 'string',
+          description: 'New object slug',
+        },
+        content: {
+          type: 'string',
+          description: 'New object content',
         },
         metadata: {
           type: 'object',
@@ -501,6 +544,41 @@ export async function handleUpdateObject(
     const message = formatToolError(error);
     return {
       content: [{ type: 'text', text: `Error updating object: ${message}` }],
+      isError: true,
+    };
+  }
+}
+
+export async function handleSaveDraft(
+  params: z.infer<typeof saveDraftSchema>
+): Promise<ToolResult> {
+  try {
+    requireWriteAccess();
+
+    const cosmic = getCosmicClient();
+    const { id, ...changes } = params;
+    const response = await cosmic.objectRevisions.insertOne(id, changes);
+
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(
+            {
+              message:
+                'Draft revision saved. The published version is unchanged until the draft is published.',
+              revision: response.revision,
+            },
+            null,
+            2
+          ),
+        },
+      ],
+    };
+  } catch (error) {
+    const message = formatToolError(error);
+    return {
+      content: [{ type: 'text', text: `Error saving draft: ${message}` }],
       isError: true,
     };
   }

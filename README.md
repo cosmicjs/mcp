@@ -21,7 +21,7 @@ Authenticate with a project API token (recommended):
 Authorization: Bearer cos_<token>
 ```
 
-Create the token in the Cosmic dashboard under **Project settings** → **API tokens** (project admins and managers), limited to the bucket, the actions the agent needs (for example `objects:read` and `objects:write`), and optionally specific object types. The token's scopes decide which tools succeed; a tool outside them returns an error naming the missing action.
+Create the token in the Cosmic dashboard under **Project settings** → **API tokens** (project admins and managers), limited to the bucket, the actions the agent needs (for example `objects:read` and `objects:write`), and optionally specific object types. The token's scopes decide which tools succeed; a tool outside them returns an error naming the missing action. For an agent whose changes should wait for review, grant `drafts:write` instead of `objects:write`: it can create drafts and save draft revisions, but can't publish or delete.
 
 Bucket keys still work. Cosmic uses separate read and write keys per bucket:
 
@@ -151,6 +151,7 @@ If you prefer to run the MCP server locally rather than use the hosted endpoint,
 | `cosmic_objects_get` | Get a single object by ID or slug |
 | `cosmic_objects_create` | Create a new object (requires write key) |
 | `cosmic_objects_update` | Update an existing object (requires write key) |
+| `cosmic_objects_save_draft` | Save changes as a draft revision, leaving the published version unchanged (requires write key, or a token with `drafts:write`) |
 | `cosmic_objects_delete` | Delete an object (requires write key) |
 
 ### Media
