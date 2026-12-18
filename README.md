@@ -1,6 +1,10 @@
 # Cosmic MCP Server
 
-An MCP (Model Context Protocol) server that exposes [Cosmic CMS](https://www.cosmicjs.com) functionality as tools for AI assistants. Manage your content, media, object types, and generate AI content directly through Claude, Cursor, or any MCP-compatible client.
+Cosmic is a headless CMS with a hosted MCP server, in-product AI workflows, and agent signup. An agent can read and write content, generate text, images, video, and audio into the media library, chain content, code, and browser steps, or provision a new project with no existing account.
+
+Capability table: https://www.cosmicjs.com/ai-cms
+
+Signup MCP (no credentials): https://mcp.cosmicjs.com/v1/agent
 
 ## Features
 
@@ -9,11 +13,13 @@ An MCP (Model Context Protocol) server that exposes [Cosmic CMS](https://www.cos
 - **Schema Management**: Create and modify object types with custom metafields
 - **AI Generation**: Generate text, images, and videos using Cosmic's AI capabilities
 
+Directory copy, the tool list, and the logo are in [listing](./listing).
+
 ## Hosted endpoint (recommended)
 
 Cosmic operates a hosted streamable-HTTP MCP server. No install required.
 
-URL: `https://mcp.cosmicjs.com/v1/buckets/{bucket-slug}`
+URL: `https://mcp.cosmicjs.com/v1/buckets/{bucket_slug}`
 
 Authenticate with a project API token (recommended):
 
@@ -62,7 +68,7 @@ For environments without remote MCP support, the same server runs locally over s
 ### Using npx (recommended)
 
 ```bash
-npx @cosmicjs/mcp
+npx -y @cosmicjs/mcp
 ```
 
 ### Global installation
@@ -114,7 +120,7 @@ If you prefer to run the MCP server locally rather than use the hosted endpoint,
   "mcpServers": {
     "cosmic": {
       "command": "npx",
-      "args": ["@cosmicjs/mcp"],
+      "args": ["-y", "@cosmicjs/mcp"],
       "env": {
         "COSMIC_BUCKET_SLUG": "your-bucket-slug",
         "COSMIC_TOKEN": "cos_your-token"
@@ -131,7 +137,7 @@ If you prefer to run the MCP server locally rather than use the hosted endpoint,
   "mcpServers": {
     "cosmic": {
       "command": "npx",
-      "args": ["@cosmicjs/mcp"],
+      "args": ["-y", "@cosmicjs/mcp"],
       "env": {
         "COSMIC_BUCKET_SLUG": "your-bucket-slug",
         "COSMIC_TOKEN": "cos_your-token"
@@ -330,4 +336,4 @@ Contributions are welcome! Please open an issue or submit a pull request.
 
 - [Cosmic Documentation](https://www.cosmicjs.com/docs)
 - [Cosmic Discord](https://discord.gg/cosmic)
-- [GitHub Issues](https://github.com/cosmicjs/cosmic-mcp/issues)
+- [GitHub Issues](https://github.com/cosmicjs/mcp/issues)
