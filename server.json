@@ -25,9 +25,13 @@
           "isRequired": true
         },
         {
+          "name": "COSMIC_TOKEN",
+          "description": "Scoped API token (cos_...). Its scopes decide which tools succeed. Replaces the bucket keys",
+          "isSecret": true
+        },
+        {
           "name": "COSMIC_READ_KEY",
-          "description": "Bucket read key. Enables the read-only tools",
-          "isRequired": true,
+          "description": "Bucket read key. Enables the read-only tools. Not needed with COSMIC_TOKEN",
           "isSecret": true
         },
         {
@@ -51,7 +55,7 @@
       "headers": [
         {
           "name": "Authorization",
-          "description": "Bearer <read_key> for reads, or Bearer <read_key>:<write_key> to allow writes",
+          "description": "Bearer <token> with a scoped API token, or Bearer <read_key> for reads, or Bearer <read_key>:<write_key> to allow writes",
           "isRequired": true,
           "isSecret": true
         }

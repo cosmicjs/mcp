@@ -4,7 +4,8 @@
  * Cosmic MCP - stdio entry
  *
  * The npm-published `cosmic-mcp` binary. Reads bucket credentials from env
- * (`COSMIC_BUCKET_SLUG`, `COSMIC_READ_KEY`, `COSMIC_WRITE_KEY`) and speaks
+ * (`COSMIC_BUCKET_SLUG` with `COSMIC_TOKEN`, or the older `COSMIC_READ_KEY`
+ * and `COSMIC_WRITE_KEY`) and speaks
  * stdio to a parent process (Claude Desktop, Cursor, etc.).
  *
  * For the hosted streamable-HTTP entry, see `http.ts`.
@@ -40,7 +41,9 @@ function validateConfig(scope: ServerScope): void {
   try {
     const config = getConfig();
     console.error(`[cosmic-mcp] Connected to bucket: ${config.bucketSlug}`);
-    if (!config.writeKey) {
+    if (config.token) {
+      console.error('[cosmic-mcp] Using a scoped token; its scopes decide which operations succeed');
+    } else if (!config.writeKey) {
       console.error('[cosmic-mcp] Write key not provided - write operations will be disabled');
     }
   } catch (error) {
