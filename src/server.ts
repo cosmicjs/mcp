@@ -83,7 +83,7 @@ import { blockTools, handleListBlocks } from './tools/blocks.js';
 import { formatToolError } from './errors.js';
 
 export const SERVER_NAME = 'cosmic-mcp';
-export const SERVER_VERSION = '1.7.1';
+export const SERVER_VERSION = '1.8.0';
 
 /**
  * Server scope.
