@@ -1,0 +1,74 @@
+name: Publish MCP Registry Listing
+
+# Publishes server.json to registry.modelcontextprotocol.io whenever its version
+# is on npm but not yet in the registry. Runs after every npm publish attempt
+# and can be run by hand to backfill a missed version.
+
+on:
+  workflow_run:
+    workflows: ['Publish Package']
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency: ${{ github.workflow }}
+
+jobs:
+  registry:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      MCP_REGISTRY_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_PRIVATE_KEY }}
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Check what needs publishing
+        id: check
+        run: |
+          name="$(jq -r .name server.json)"
+          version="$(jq -r .version server.json)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          listed="$(curl -fsS "https://registry.modelcontextprotocol.io/v0/servers?search=$name" \
+            | jq -r --arg v "$version" '[.servers[].server.version] | index($v) != null')"
+          if [ "$listed" = "true" ]; then
+            echo "$name $version is already listed."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$MCP_REGISTRY_PRIVATE_KEY" ]; then
+            echo "::warning::MCP_REGISTRY_PRIVATE_KEY is not set, so $name $version was not published to the MCP registry."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The registry checks the npm package at exactly this version, and npm
+      # can take several minutes to serve a version after accepting it.
+      - name: Wait for npm
+        if: steps.check.outputs.publish == 'true'
+        run: |
+          version="${{ steps.check.outputs.version }}"
+          for attempt in $(seq 1 20); do
+            if npm view "@cosmicjs/mcp@$version" version >/dev/null 2>&1; then
+              echo "@cosmicjs/mcp@$version is on npm."
+              exit 0
+            fi
+            echo "Waiting for @cosmicjs/mcp@$version on npm ($attempt/20)"
+            sleep 30
+          done
+          echo "::error::@cosmicjs/mcp@$version never appeared on npm."
+          exit 1
+
+      - name: Publish to the MCP registry
+        if: steps.check.outputs.publish == 'true'
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" \
+            | tar xz mcp-publisher
+          ./mcp-publisher login dns --algorithm ecdsap384 --domain cosmicjs.com --private-key "$MCP_REGISTRY_PRIVATE_KEY"
+          ./mcp-publisher publish
