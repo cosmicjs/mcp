@@ -306,7 +306,9 @@ echo "cosmicjs.com. IN TXT \"v=MCPv1; k=ecdsap384; p=${PUBLIC_KEY}\""
 
 Add that TXT record on the **apex** of `cosmicjs.com`. A selector such as `_mcp-auth.cosmicjs.com` will not be found and fails with a generic signature error. The apex TXT set also holds the SPF and Google verification records, so append to it rather than replacing it. Keep `key.pem` out of the repo; it lives in `~/.cosmic-mcp/key.pem`.
 
-Then, after each npm release, publish the listing (`brew install mcp-publisher` first):
+After each npm release, [`registry.yml`](.github/workflows/registry.yml) publishes the listing once npm serves the new version, and skips versions the registry already lists. It reads the hex private key from the `MCP_REGISTRY_PRIVATE_KEY` repository secret, the same value as `PRIVATE_KEY` below, and warns instead of publishing when the secret is missing. Run it from the Actions tab to backfill a missed version.
+
+To publish by hand instead (`brew install mcp-publisher` first):
 
 ```bash
 PRIVATE_KEY="$(openssl ec -in ~/.cosmic-mcp/key.pem -noout -text | grep -A4 "priv:" | tail -n +2 | tr -d ' :\n')"
