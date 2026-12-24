@@ -6,7 +6,7 @@
  * The npm-published `cosmic-mcp` binary. Reads bucket credentials from env
  * (`COSMIC_BUCKET_SLUG` with `COSMIC_TOKEN`, or the older `COSMIC_READ_KEY`
  * and `COSMIC_WRITE_KEY`) and speaks
- * stdio to a parent process (Claude Desktop, Cursor, etc.).
+ * stdio to a parent process (Claude Desktop, Grok Build (formerly Cursor), etc.).
  *
  * For the hosted streamable-HTTP entry, see `http.ts`.
  */

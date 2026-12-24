@@ -1,6 +1,6 @@
 # Install Cosmic MCP
 
-The hosted server needs no install. To add it in Cursor, write this `.cursor/mcp.json`. Replace the slug and keys from the bucket's API Access settings at https://app.cosmicjs.com.
+The hosted server needs no install. To add it in Grok Build (formerly Cursor), write this `.cursor/mcp.json`. Replace the slug and keys from the bucket's API Access settings at https://app.cosmicjs.com.
 
 ```json
 {

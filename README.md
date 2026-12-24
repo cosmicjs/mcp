@@ -44,7 +44,7 @@ In Claude Desktop, **Settings -> Connectors -> Add custom connector**, enter:
 - URL: `https://mcp.cosmicjs.com/v1/buckets/your-bucket-slug`
 - Bearer token: your project API token (`cos_...`), or bucket keys as `<read_key>` (read-only) or `<read_key>:<write_key>` (full access)
 
-### Cursor (remote MCP)
+### Grok Build (formerly Cursor), remote MCP
 
 Add to `.cursor/mcp.json`:
 
@@ -130,7 +130,7 @@ If you prefer to run the MCP server locally rather than use the hosted endpoint,
 }
 ```
 
-### Local stdio with Cursor
+### Local stdio with Grok Build (formerly Cursor)
 
 ```json
 {
@@ -195,7 +195,7 @@ If you prefer to run the MCP server locally rather than use the hosted endpoint,
 
 ## Example Prompts
 
-Here are some example prompts you can use with Claude or Cursor:
+Here are some example prompts you can use with Claude or Grok Build (formerly Cursor):
 
 ### Content Management
 
