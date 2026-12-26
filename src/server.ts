@@ -80,6 +80,17 @@ import {
 
 import { blockTools, handleListBlocks } from './tools/blocks.js';
 
+import {
+  billingTools,
+  handleListProjects,
+  handleBillingOptions,
+  handleCreatePaymentLink,
+  handleGetPaymentLink,
+  billingOptionsSchema,
+  createPaymentLinkSchema,
+  getPaymentLinkSchema,
+} from './tools/billing.js';
+
 import { formatToolError } from './errors.js';
 
 export const SERVER_NAME = 'cosmic-mcp';
@@ -92,7 +103,8 @@ export const SERVER_VERSION = '1.7.1';
  *               data-plane API. Authenticated by bucket read/write keys.
  *   - `agent` : bucket-less signup flow at /v1/agent. Authenticated by an
  *               agent_key for verify/status; signup itself is unauthenticated.
- *   - `account`: reserved for future PAT-authenticated cross-bucket tools.
+ *   - `account`: billing tools at /v1/account. Authenticated by an account
+ *               token, whose permissions decide which calls succeed.
  */
 export type ServerScope = 'bucket' | 'agent' | 'account';
 
@@ -120,7 +132,7 @@ function toCallToolResult(result: {
 
 export function getToolsForScope(scope: ServerScope) {
   if (scope === 'agent') return agentTools;
-  if (scope === 'bucket') return bucketTools;
+  if (scope === 'account') return billingTools;
   return bucketTools;
 }
 
@@ -242,6 +254,22 @@ export function createServer(options: CreateServerOptions = {}): Server {
         }
         case 'cosmic_agent_status': {
           return toCallToolResult(await handleAgentStatus());
+        }
+
+        case 'cosmic_projects_list': {
+          return toCallToolResult(await handleListProjects());
+        }
+        case 'cosmic_billing_options': {
+          const params = billingOptionsSchema.parse(args);
+          return toCallToolResult(await handleBillingOptions(params));
+        }
+        case 'cosmic_payment_link_create': {
+          const params = createPaymentLinkSchema.parse(args);
+          return toCallToolResult(await handleCreatePaymentLink(params));
+        }
+        case 'cosmic_payment_link_get': {
+          const params = getPaymentLinkSchema.parse(args);
+          return toCallToolResult(await handleGetPaymentLink(params));
         }
 
         default:
