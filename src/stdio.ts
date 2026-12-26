@@ -6,7 +6,7 @@
  * The npm-published `cosmic-mcp` binary. Reads bucket credentials from env
  * (`COSMIC_BUCKET_SLUG` with `COSMIC_TOKEN`, or the older `COSMIC_READ_KEY`
  * and `COSMIC_WRITE_KEY`) and speaks
- * stdio to a parent process (Claude Desktop, Cursor, etc.).
+ * stdio to a parent process (Claude Desktop, Grok Build (formerly Cursor), etc.).
  *
  * For the hosted streamable-HTTP entry, see `http.ts`.
  */
@@ -19,9 +19,11 @@ import { createServer, type ServerScope } from './server.js';
 //   - Default: `bucket` (back-compat with existing installs).
 //   - Set `COSMIC_MCP_SCOPE=agent` to expose only the signup tools. This is
 //     useful for bootstrap installs where the user has no bucket yet.
+//   - Set `COSMIC_MCP_SCOPE=account` for the billing tools, with an account
+//     token in `COSMIC_TOKEN`. No bucket is needed.
 function resolveScope(): ServerScope {
   const raw = (process.env.COSMIC_MCP_SCOPE ?? '').toLowerCase().trim();
-  if (raw === 'agent') return 'agent';
+  if (raw === 'agent' || raw === 'account') return raw;
   return 'bucket';
 }
 
@@ -35,6 +37,13 @@ function validateConfig(scope: ServerScope): void {
       console.error(
         '[cosmic-mcp] Agent scope: no COSMIC_AGENT_KEY set; only cosmic_agent_signup will work until you run it and capture the returned key.',
       );
+    }
+    return;
+  }
+  if (scope === 'account') {
+    if (!process.env.COSMIC_TOKEN?.trim()) {
+      console.error('[cosmic-mcp] Configuration error: account scope needs an account token in COSMIC_TOKEN');
+      process.exit(1);
     }
     return;
   }

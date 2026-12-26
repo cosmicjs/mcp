@@ -44,7 +44,7 @@ In Claude Desktop, **Settings -> Connectors -> Add custom connector**, enter:
 - URL: `https://mcp.cosmicjs.com/v1/buckets/your-bucket-slug`
 - Bearer token: your project API token (`cos_...`), or bucket keys as `<read_key>` (read-only) or `<read_key>:<write_key>` (full access)
 
-### Cursor (remote MCP)
+### Grok Build (formerly Cursor), remote MCP
 
 Add to `.cursor/mcp.json`:
 
@@ -60,6 +60,25 @@ Add to `.cursor/mcp.json`:
   }
 }
 ```
+
+### Billing tools (account scope)
+
+`https://mcp.cosmicjs.com/v1/account` lets an agent create a Stripe payment link for a plan, AI tokens, or an add-on. The agent creates the link, and only a person can pay it.
+
+```json
+{
+  "mcpServers": {
+    "cosmic-account": {
+      "url": "https://mcp.cosmicjs.com/v1/account",
+      "headers": {
+        "Authorization": "Bearer cos_your-account-token"
+      }
+    }
+  }
+}
+```
+
+Use an account token, created in the dashboard under **Account settings** → **API tokens**. Give it `projects: read` and `billing: write`, and set billing actions to **Ask** so it can create links but never charge the card on file. Project tokens and bucket keys don't work here.
 
 ## Local installation (stdio)
 
@@ -100,6 +119,8 @@ The server requires the following environment variables:
 
 When `COSMIC_TOKEN` is set, the bucket keys are ignored.
 
+For the [billing tools](#billing-tools-account-scope) instead, set `COSMIC_MCP_SCOPE=account` and put an account token in `COSMIC_TOKEN`. No bucket slug is needed.
+
 ### Getting your credentials
 
 1. Log in to your [Cosmic dashboard](https://app.cosmicjs.com)
@@ -130,7 +151,7 @@ If you prefer to run the MCP server locally rather than use the hosted endpoint,
 }
 ```
 
-### Local stdio with Cursor
+### Local stdio with Grok Build (formerly Cursor)
 
 ```json
 {
@@ -193,9 +214,20 @@ If you prefer to run the MCP server locally rather than use the hosted endpoint,
 |------|-------------|
 | `cosmic_blocks_list` | List the bucket's reusable rich-text Content Blocks (the `{{name /}}` tokens available in rich-text fields) |
 
+### Billing
+
+These are on the account endpoint, not the bucket endpoint.
+
+| Tool | Description |
+|------|-------------|
+| `cosmic_projects_list` | List the projects and workspaces the account token covers, with their IDs |
+| `cosmic_billing_options` | List the plans, AI token packs, and add-ons a project or workspace can buy, with prices |
+| `cosmic_payment_link_create` | Create a Stripe payment link for one of them. Charges nothing |
+| `cosmic_payment_link_get` | Check whether a payment link has been paid and applied |
+
 ## Example Prompts
 
-Here are some example prompts you can use with Claude or Cursor:
+Here are some example prompts you can use with Claude or Grok Build (formerly Cursor):
 
 ### Content Management
 

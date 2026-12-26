@@ -68,6 +68,18 @@ export {
   listBlocksSchema,
 } from './blocks.js';
 
+// Billing tools (account scope)
+export {
+  billingTools,
+  handleListProjects,
+  handleBillingOptions,
+  handleCreatePaymentLink,
+  handleGetPaymentLink,
+  billingOptionsSchema,
+  createPaymentLinkSchema,
+  getPaymentLinkSchema,
+} from './billing.js';
+
 // Combined tool list
 export const allTools = [
   ...objectTools,

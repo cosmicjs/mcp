@@ -1,10 +1,10 @@
 /**
- * Lightweight dapi (cosmic-backend) client for the agent-scope MCP tools.
+ * Lightweight dapi (cosmic-backend) client for the agent and account scopes.
  *
  * The bucket-scope MCP talks to api.cosmicjs.com (the data plane) via the
- * Cosmic SDK. The agent scope talks to a *different* API: dapi.cosmicjs.com
- * (the control plane / dashboard API) where /v3/agents/* lives. Both go to
- * different hosts and use different auth shapes, so they need separate
+ * Cosmic SDK. These scopes talk to a *different* API: dapi.cosmicjs.com (the
+ * control plane / dashboard API), where /v3/agents/* and billing live. Both go
+ * to different hosts and use different auth shapes, so they need separate
  * clients.
  *
  * No SDK exists for dapi; we just use fetch.
@@ -17,6 +17,8 @@ export type DapiEnvironment = 'production' | 'staging';
 export interface AgentRequestContext {
   /** Optional agent_key for verify/status. signup does not require one. */
   agentKey?: string;
+  /** Account token for the account scope. */
+  accountToken?: string;
 }
 
 const agentRequestContextStorage = new AsyncLocalStorage<AgentRequestContext>();
@@ -61,11 +63,26 @@ export function getAgentKey(): string {
   );
 }
 
+/** The account token to use: per-request in HTTP mode, COSMIC_TOKEN in stdio. */
+export function getAccountToken(): string {
+  const token =
+    agentRequestContextStorage.getStore()?.accountToken || process.env.COSMIC_TOKEN?.trim();
+  if (token) return token;
+  throw new Error(
+    'An account token is required. In HTTP mode, send `Authorization: Bearer cos_<...>`. In stdio mode, set COSMIC_TOKEN.',
+  );
+}
+
 interface DapiRequestOptions {
   method: 'GET' | 'POST';
   path: string; // e.g. '/agents/sign-up'
+  query?: Record<string, string>;
+  headers?: Record<string, string>;
   body?: unknown;
+  /** Send the agent key. */
   authenticated?: boolean;
+  /** Send this token instead of the agent key. */
+  token?: string;
 }
 
 export interface DapiError extends Error {
@@ -75,12 +92,13 @@ export interface DapiError extends Error {
 }
 
 export async function dapiRequest<T>(opts: DapiRequestOptions): Promise<T> {
-  const url = `${getDapiBaseUrl()}${opts.path}`;
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (opts.authenticated) {
-    headers['Authorization'] = `Bearer ${getAgentKey()}`;
+  const query = opts.query ? `?${new URLSearchParams(opts.query)}` : '';
+  const url = `${getDapiBaseUrl()}${opts.path}${query}`;
+  // dapi rejects most routes without an allowed Origin before it checks the token.
+  const headers: Record<string, string> = { Origin: 'https://app.cosmicjs.com', ...opts.headers };
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (opts.token || opts.authenticated) {
+    headers['Authorization'] = `Bearer ${opts.token ?? getAgentKey()}`;
   }
 
   const res = await fetch(url, {
@@ -120,3 +138,8 @@ export async function dapiRequest<T>(opts: DapiRequestOptions): Promise<T> {
 
   return parsed as T;
 }
+
+/** A request as the owner of the account token. */
+export const accountRequest = <T>(
+  opts: Omit<DapiRequestOptions, 'authenticated' | 'token'>,
+): Promise<T> => dapiRequest<T>({ ...opts, token: getAccountToken() });

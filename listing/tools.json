@@ -174,5 +174,37 @@
     "scope": "agent",
     "readOnlyHint": true,
     "destructiveHint": false
+  },
+  {
+    "name": "cosmic_projects_list",
+    "title": "List projects and workspaces",
+    "description": "List the projects and workspaces an account token covers. Served at /v1/account.",
+    "scope": "account",
+    "readOnlyHint": true,
+    "destructiveHint": false
+  },
+  {
+    "name": "cosmic_billing_options",
+    "title": "List what can be bought",
+    "description": "List the plans, AI token packs, and add-ons a project or workspace can buy, with prices. Served at /v1/account.",
+    "scope": "account",
+    "readOnlyHint": true,
+    "destructiveHint": false
+  },
+  {
+    "name": "cosmic_payment_link_create",
+    "title": "Create payment link",
+    "description": "Create a Stripe payment link for a person to pay. Charges nothing. Served at /v1/account.",
+    "scope": "account",
+    "readOnlyHint": false,
+    "destructiveHint": false
+  },
+  {
+    "name": "cosmic_payment_link_get",
+    "title": "Check payment link",
+    "description": "Check whether a payment link has been paid and applied. Served at /v1/account.",
+    "scope": "account",
+    "readOnlyHint": true,
+    "destructiveHint": false
   }
 ]
