@@ -70,7 +70,7 @@ export const agentTools = [
     name: 'cosmic_agent_signup',
     ...additiveTool('Create agent project'),
     description:
-      'Create a new, unclaimed Cosmic project + bucket tied to a human email. Returns bucket keys (read_key, write_key) plus an agent_key the agent uses for verify/status. The bucket starts in restricted mode (no AI credits, max 50 objects, max 5 MB media). Cosmic emails the human a 6-digit OTP and a claim URL; the human pastes the OTP back to the agent which calls cosmic_agent_verify to lift restrictions. If the email already belongs to a real Cosmic user, returns a 409; ask the human to log in and grant the agent a bucket key instead.',
+      'Create a new, unclaimed Cosmic project + bucket tied to a human email. Returns bucket keys (read_key, write_key) plus an agent_key the agent uses for verify/status. The bucket starts in restricted mode (no AI credits, max 50 objects, max 5 MB media). Cosmic emails the human a 6-digit OTP and a button that opens their dashboard; the human pastes the OTP back to the agent which calls cosmic_agent_verify to lift restrictions. If the email already belongs to a real Cosmic user, returns a 409; ask the human to log in and grant the agent a bucket key instead.',
     inputSchema: {
       type: 'object' as const,
       required: ['human_email', 'project_name', 'agent_id'],
@@ -103,7 +103,7 @@ export const agentTools = [
     name: 'cosmic_agent_verify',
     ...additiveTool('Verify agent project'),
     description:
-      'Submit the 6-digit OTP code the human received via email to verify the agent project. On success, the bucket lifts restricted-mode limits (AI credits, object/media caps). Requires agent_key from cosmic_agent_signup.',
+      'Submit the 6-digit OTP code the human received via email to verify the agent project. On success, the bucket lifts restricted-mode limits (AI credits, object/media caps) and the result includes dashboard_url, a single-use link that expires in 24 hours. Always give dashboard_url to the human as their next step: they open it to set a name and password and land in the project. Do not open it yourself. Requires agent_key from cosmic_agent_signup.',
     inputSchema: {
       type: 'object' as const,
       required: ['code'],
