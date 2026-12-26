@@ -1,5 +1,11 @@
 # @cosmicjs/mcp
 
+## 1.9.1
+
+### Patch Changes
+
+- 6a374aa: `cosmic_agent_verify` now tells the agent to give the human `dashboard_url`, a single-use link that sets their password and opens the new project.
+
 ## 1.9.0
 
 ### Minor Changes
