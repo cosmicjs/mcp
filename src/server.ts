@@ -94,7 +94,7 @@ import {
 import { formatToolError } from './errors.js';
 
 export const SERVER_NAME = 'cosmic-mcp';
-export const SERVER_VERSION = '1.9.0';
+export const SERVER_VERSION = '1.9.1';
 
 /**
  * Server scope.
