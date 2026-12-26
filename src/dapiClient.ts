@@ -94,7 +94,8 @@ export interface DapiError extends Error {
 export async function dapiRequest<T>(opts: DapiRequestOptions): Promise<T> {
   const query = opts.query ? `?${new URLSearchParams(opts.query)}` : '';
   const url = `${getDapiBaseUrl()}${opts.path}${query}`;
-  const headers: Record<string, string> = { ...opts.headers };
+  // dapi rejects most routes without an allowed Origin before it checks the token.
+  const headers: Record<string, string> = { Origin: 'https://app.cosmicjs.com', ...opts.headers };
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
   if (opts.token || opts.authenticated) {
     headers['Authorization'] = `Bearer ${opts.token ?? getAgentKey()}`;
