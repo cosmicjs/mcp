@@ -136,6 +136,38 @@ export function getToolsForScope(scope: ServerScope) {
   return bucketTools;
 }
 
+/**
+ * Instructions sent on initialize. Clients show these to the model.
+ */
+export function getInstructionsForScope(scope: ServerScope): string {
+  if (scope === 'agent') {
+    return [
+      'No Cosmic account is required.',
+      'Call cosmic_agent_signup with the human email, a project name, and your agent_id.',
+      'Keep the returned agent_key, read_key, and write_key.',
+      'Then connect to https://mcp.cosmicjs.com/v1/buckets/{bucket_slug} with those keys, or with a project token the human creates later.',
+      'When the human pastes the 6-digit code from the claim email, call cosmic_agent_verify and give them dashboard_url. Do not open that link yourself.',
+      'Use cosmic_agent_status to check claim status and remaining limits.',
+    ].join(' ');
+  }
+  if (scope === 'account') {
+    return [
+      'These tools create Stripe payment links. They charge nothing.',
+      'Call cosmic_projects_list, then cosmic_billing_options for the project or workspace, then cosmic_payment_link_create.',
+      'Give the human the payment_url. Only a person can pay it.',
+      'Check whether it was paid with cosmic_payment_link_get.',
+    ].join(' ');
+  }
+  return [
+    'Call cosmic_types_list first.',
+    'Call cosmic_types_get for a type and read its metafields before creating or updating objects of that type.',
+    'To propose a change without publishing, use cosmic_objects_save_draft. The published object stays live until someone publishes the draft.',
+    'A drafts-only token can save drafts and cannot publish or delete.',
+    'If there is no Cosmic account, connect to https://mcp.cosmicjs.com/v1/agent and call cosmic_agent_signup.',
+    'To upgrade, buy AI tokens, or add an add-on, connect to https://mcp.cosmicjs.com/v1/account with an account token, create a payment link, and give the human the payment_url.',
+  ].join(' ');
+}
+
 export function createServer(options: CreateServerOptions = {}): Server {
   const scope: ServerScope = options.scope ?? 'bucket';
   const tools = getToolsForScope(scope);
@@ -149,6 +181,7 @@ export function createServer(options: CreateServerOptions = {}): Server {
       capabilities: {
         tools: {},
       },
+      instructions: getInstructionsForScope(scope),
     }
   );
 

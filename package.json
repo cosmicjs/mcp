@@ -32,6 +32,7 @@
     "dev:http": "tsup --watch --onSuccess 'node dist/http.js'",
     "start": "node dist/stdio.js",
     "start:http": "node dist/http.js",
+    "test": "bun test",
     "lint": "eslint --fix 'src/**/*.ts'",
     "format": "prettier --write './src/**/*.ts'",
     "changeset": "changeset",
