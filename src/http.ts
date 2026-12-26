@@ -17,7 +17,9 @@
  *   POST /v1/buckets/:slug                          - MCP request entry
  *   GET  /v1/buckets/:slug                          - MCP SSE entry
  *   DEL  /v1/buckets/:slug                          - MCP session terminate
- *   *    /v1/account, /v1/*                         - 404 reserved
+ *   POST /v1/agent                                  - agent signup tools
+ *   POST /v1/account                                - billing tools, with an account token
+ *   *    /v1/*                                      - 404 reserved
  *
  * For stdio mode, see `stdio.ts`. Tool definitions live in `./tools/*` and
  * are wired up by `createServer()` in `./server.ts`.
@@ -40,6 +42,7 @@ import {
   SERVER_VERSION,
   createServer,
   getToolsForScope,
+  type ServerScope,
 } from './server.js';
 
 const PORT = parseInt(process.env.PORT ?? '3000', 10);
@@ -112,6 +115,10 @@ function getDescriptor() {
     name: t.name,
     description: t.description,
   }));
+  const accountToolDescriptors = getToolsForScope('account').map((t) => ({
+    name: t.name,
+    description: t.description,
+  }));
   return {
     name: SERVER_NAME,
     version: SERVER_VERSION,
@@ -119,16 +126,17 @@ function getDescriptor() {
     protocolVersion: PROTOCOL_VERSION,
     transport: 'streamable-http',
     description:
-      'Cosmic CMS MCP server. Two scopes: `/v1/buckets/{slug}` for bucket-scoped tools (objects, media, types, AI gen) authenticated with bucket keys, and `/v1/agent` for the agent signup flow (no prior credentials required) where an AI agent can provision a Cosmic project tied to a human email.',
+      'Cosmic CMS MCP server. Three scopes: `/v1/buckets/{slug}` for bucket-scoped tools (objects, media, types, AI gen) authenticated with bucket keys, `/v1/agent` for the agent signup flow (no prior credentials required) where an AI agent can provision a Cosmic project tied to a human email, and `/v1/account` for payment links for plans, AI tokens, and add-ons, authenticated with an account token.',
     endpoints: {
       bucket: '/v1/buckets/{bucket-slug}',
       agent: '/v1/agent',
-      account: '/v1/account (reserved for future use)',
+      account: '/v1/account',
     },
     documentation: 'https://www.cosmicjs.com/docs',
     tools: {
       bucket: bucketToolDescriptors,
       agent: agentToolDescriptors,
+      account: accountToolDescriptors,
     },
   };
 }
@@ -183,7 +191,7 @@ function getProtectedResourceMetadata(host: string) {
 const RESERVED_V1_PATH_RESPONSE = {
   error: 'not_found',
   error_description:
-    'This path is reserved. v1 currently exposes only `/v1/buckets/{slug}`. `/v1/account` and other namespaces are planned for future use.',
+    'This path is reserved. v1 exposes `/v1/buckets/{slug}`, `/v1/agent`, and `/v1/account`.',
 };
 
 interface RouteMatch {
@@ -196,9 +204,10 @@ function matchBucketRoute(pathname: string): RouteMatch | null {
   return { bucketSlug: decodeURIComponent(m[1]) };
 }
 
-function matchAgentRoute(pathname: string): boolean {
-  return /^\/v1\/agent\/?$/.test(pathname);
-}
+const SCOPE_HANDLERS: Record<string, typeof handleAgentMcpRequest> = {
+  '/v1/agent': handleAgentMcpRequest,
+  '/v1/account': handleAccountMcpRequest,
+};
 
 async function handleMcpRequest(
   req: IncomingMessage,
@@ -233,7 +242,7 @@ async function handleMcpRequest(
       bucketSlug,
       token: bearerToken,
     });
-    return serveMcp(req, res, { client, bucketSlug, hasWriteAccess: true });
+    return serveBucketMcp(req, res, { client, bucketSlug, hasWriteAccess: true });
   }
 
   // Cosmic uses separate read and write keys; the read key cannot write and
@@ -275,13 +284,21 @@ async function handleMcpRequest(
     writeKey,
   });
 
-  return serveMcp(req, res, { client, bucketSlug, hasWriteAccess });
+  return serveBucketMcp(req, res, { client, bucketSlug, hasWriteAccess });
 }
 
+const serveBucketMcp = (req: IncomingMessage, res: ServerResponse, ctx: RequestContext) =>
+  serveMcp(req, res, 'bucket', (handle) => withRequestContext(ctx, handle));
+
+/**
+ * Answer one MCP request with the tools for `scope`. `run` provides the
+ * credentials the tool handlers read.
+ */
 async function serveMcp(
   req: IncomingMessage,
   res: ServerResponse,
-  ctx: RequestContext,
+  scope: ServerScope,
+  run: (handle: () => Promise<void>) => Promise<void>,
 ): Promise<void> {
   let parsedBody: unknown = undefined;
   if (req.method === 'POST') {
@@ -309,7 +326,7 @@ async function serveMcp(
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   });
-  const mcpServer = createServer({ scope: 'bucket' });
+  const mcpServer = createServer({ scope });
 
   res.on('close', () => {
     transport.close().catch(() => {});
@@ -317,12 +334,11 @@ async function serveMcp(
 
   await mcpServer.connect(transport);
 
-  await withRequestContext(
-    ctx,
-    async () => {
-      await transport.handleRequest(req, res, parsedBody);
-    },
-  );
+  await run(() => transport.handleRequest(req, res, parsedBody));
+}
+
+function readBearer(req: IncomingMessage): string | undefined {
+  return req.headers['authorization']?.match(/^Bearer\s+(.+)$/i)?.[1].trim() || undefined;
 }
 
 async function handleAgentMcpRequest(
@@ -332,49 +348,25 @@ async function handleAgentMcpRequest(
   // Agent scope auth: Bearer is OPTIONAL because cosmic_agent_signup is
   // public. cosmic_agent_verify and cosmic_agent_status will throw inside
   // their handlers (via `getAgentKey()`) if no key is present.
-  let agentKey: string | undefined;
-  const auth = req.headers['authorization'];
-  if (typeof auth === 'string') {
-    const m = auth.match(/^Bearer\s+(.+)$/i);
-    if (m) {
-      const token = m[1].trim();
-      if (token) agentKey = token;
-    }
+  const agentKey = readBearer(req);
+  return serveMcp(req, res, 'agent', (handle) => withAgentRequestContext({ agentKey }, handle));
+}
+
+async function handleAccountMcpRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> {
+  const accountToken = readBearer(req);
+  if (!accountToken?.startsWith('cos_')) {
+    return send401(
+      res,
+      accountToken ? 'invalid_token' : 'invalid_request',
+      'Send `Authorization: Bearer cos_<token>` with an account token from Account settings. Bucket keys do not work here.',
+    );
   }
-
-  let parsedBody: unknown = undefined;
-  if (req.method === 'POST') {
-    try {
-      const raw = await readBody(req);
-      parsedBody = raw.length === 0 ? undefined : JSON.parse(raw);
-    } catch (error) {
-      return sendJson(res, 400, {
-        jsonrpc: '2.0',
-        error: {
-          code: -32700,
-          message: 'Parse error',
-          data: { detail: (error as Error).message },
-        },
-        id: null,
-      });
-    }
-  }
-
-  const transport = new StreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-  const mcpServer = createServer({ scope: 'agent' });
-
-  res.on('close', () => {
-    transport.close().catch(() => {});
-  });
-
-  await mcpServer.connect(transport);
-
-  await withAgentRequestContext({ agentKey }, async () => {
-    await transport.handleRequest(req, res, parsedBody);
-  });
+  return serveMcp(req, res, 'account', (handle) =>
+    withAgentRequestContext({ accountToken }, handle),
+  );
 }
 
 const server = http.createServer(async (req, res) => {
@@ -436,16 +428,17 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (matchAgentRoute(pathname)) {
+    const handleScope = SCOPE_HANDLERS[pathname];
+    if (handleScope) {
       if (method !== 'POST' && method !== 'GET' && method !== 'DELETE') {
         res.writeHead(405, { 'Content-Type': 'application/json', Allow: 'POST, GET, DELETE' });
         return res.end(JSON.stringify({ error: 'method_not_allowed' }));
       }
-      await handleAgentMcpRequest(req, res);
+      await handleScope(req, res);
       return;
     }
 
-    if (pathname === '/v1/account' || pathname.startsWith('/v1/')) {
+    if (pathname.startsWith('/v1/')) {
       return sendJson(res, 404, RESERVED_V1_PATH_RESPONSE);
     }
 
