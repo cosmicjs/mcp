@@ -1,5 +1,11 @@
 # @cosmicjs/mcp
 
+## 1.11.0
+
+### Minor Changes
+
+- 399b855: Hosted MCP advertises Cosmic browser login. Bucket URLs receive a project token, and the account URL receives an account token.
+
 ## 1.10.0
 
 ### Minor Changes
