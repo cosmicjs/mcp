@@ -72,10 +72,25 @@ function sendJson(res: ServerResponse, status: number, body: unknown, extraHeade
   res.end(JSON.stringify(body));
 }
 
-function send401(res: ServerResponse, error: string, errorDescription: string): void {
+function authorizationServer(): string {
+  return (
+    process.env.MCP_AUTHORIZATION_SERVER ??
+    'https://dapi.cosmicjs.com/cli/oauth'
+  );
+}
+
+function send401(
+  res: ServerResponse,
+  error: string,
+  errorDescription: string,
+  resourcePath = '',
+): void {
+  const metadataPath = resourcePath
+    ? `/.well-known/oauth-protected-resource${resourcePath}`
+    : '/.well-known/oauth-protected-resource';
   const resourceMetadataUrl =
     process.env.MCP_RESOURCE_METADATA_URL ??
-    `http://localhost:${PORT}/.well-known/oauth-protected-resource`;
+    `http://localhost:${PORT}${metadataPath}`;
   res.writeHead(401, {
     'Content-Type': 'application/json; charset=utf-8',
     'WWW-Authenticate': `Bearer realm="cosmic-mcp", error="${error}", error_description="${errorDescription}", resource_metadata="${resourceMetadataUrl}"`,
@@ -174,13 +189,14 @@ function getGlamaClaim(): { $schema: string; claim: string | string[] } | null {
   };
 }
 
-function getProtectedResourceMetadata(host: string) {
+function getProtectedResourceMetadata(host: string, resourcePath = '') {
+  const scheme = host.startsWith('localhost') || host.startsWith('127.') ? 'http' : 'https';
   return {
-    resource: `https://${host}`,
+    resource: resourcePath ? `${scheme}://${host}${resourcePath}` : `${scheme}://${host}`,
     bearer_methods_supported: ['header'],
     resource_documentation: 'https://www.cosmicjs.com/docs',
     resource_signing_alg_values_supported: [],
-    authorization_servers: [],
+    authorization_servers: [authorizationServer()],
     cosmic: {
       auth_model:
         'Bucket-scoped bearer tokens. `Authorization: Bearer cos_<token>` uses a project API token, created in the Cosmic dashboard under Project settings > API tokens; its scopes decide which tools succeed. Bucket keys also work: `Authorization: Bearer <read_key>` enables read-only tools, and `Authorization: Bearer <read_key>:<write_key>` enables write tools as well. The write key may also be sent via the `X-Cosmic-Write-Key` header. Bucket keys are issued under each bucket\'s API Access settings at https://app.cosmicjs.com.',
@@ -220,6 +236,7 @@ async function handleMcpRequest(
       res,
       'invalid_request',
       'Missing Authorization header. Send `Authorization: Bearer <token>` with a project API token, or `Authorization: Bearer <read_key>` for read-only access or `Authorization: Bearer <read_key>:<write_key>` for full access.',
+      `/v1/buckets/${bucketSlug}`,
     );
   }
   const m = auth.match(/^Bearer\s+(.+)$/i);
@@ -228,11 +245,12 @@ async function handleMcpRequest(
       res,
       'invalid_request',
       'Authorization header must be `Bearer <token>`, `Bearer <read_key>`, or `Bearer <read_key>:<write_key>`.',
+      `/v1/buckets/${bucketSlug}`,
     );
   }
   const bearerToken = m[1].trim();
   if (!bearerToken) {
-    return send401(res, 'invalid_token', 'Empty bearer token.');
+    return send401(res, 'invalid_token', 'Empty bearer token.', `/v1/buckets/${bucketSlug}`);
   }
 
   // Scoped API tokens carry their own permissions, which the Cosmic API
@@ -273,6 +291,7 @@ async function handleMcpRequest(
       res,
       'invalid_token',
       'Bearer token is empty or only contains a write key. Send `Bearer <read_key>` or `Bearer <read_key>:<write_key>`.',
+      `/v1/buckets/${bucketSlug}`,
     );
   }
 
@@ -362,6 +381,7 @@ async function handleAccountMcpRequest(
       res,
       accountToken ? 'invalid_token' : 'invalid_request',
       'Send `Authorization: Bearer cos_<token>` with an account token from Account settings. Bucket keys do not work here.',
+      '/v1/account',
     );
   }
   return serveMcp(req, res, 'account', (handle) =>
@@ -394,9 +414,18 @@ const server = http.createServer(async (req, res) => {
 
     if (
       (method === 'GET' || method === 'HEAD') &&
-      pathname === '/.well-known/oauth-protected-resource'
+      (pathname === '/.well-known/oauth-protected-resource' ||
+        pathname.startsWith('/.well-known/oauth-protected-resource/'))
     ) {
-      return sendJson(res, 200, getProtectedResourceMetadata(req.headers.host ?? 'localhost'));
+      const resourcePath =
+        pathname === '/.well-known/oauth-protected-resource'
+          ? ''
+          : pathname.slice('/.well-known/oauth-protected-resource'.length);
+      return sendJson(
+        res,
+        200,
+        getProtectedResourceMetadata(req.headers.host ?? 'localhost', resourcePath),
+      );
     }
 
     if (
