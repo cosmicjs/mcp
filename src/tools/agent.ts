@@ -53,6 +53,14 @@ export const agentSignupSchema = z.object({
     ),
 });
 
+const agentKeyField = z
+  .string()
+  .min(1)
+  .optional()
+  .describe(
+    'The agent_key returned by cosmic_agent_signup. Pass it here when the client cannot set Authorization or COSMIC_AGENT_KEY.',
+  );
+
 export const agentVerifySchema = z.object({
   code: z
     .string()
@@ -61,9 +69,12 @@ export const agentVerifySchema = z.object({
     .describe(
       'The 6-digit OTP code the human received via email. Pasted back to the agent in chat.',
     ),
+  agent_key: agentKeyField,
 });
 
-export const agentStatusSchema = z.object({});
+export const agentStatusSchema = z.object({
+  agent_key: agentKeyField,
+});
 
 export const agentTools = [
   {
@@ -103,7 +114,7 @@ export const agentTools = [
     name: 'cosmic_agent_verify',
     ...additiveTool('Verify agent project'),
     description:
-      'Submit the 6-digit OTP code the human received via email to verify the agent project. On success, the bucket lifts restricted-mode limits (AI credits, object/media caps) and the result includes dashboard_url, a single-use link that expires in 24 hours. Always give dashboard_url to the human as their next step: they open it to set a name and password and land in the project. Do not open it yourself. Requires agent_key from cosmic_agent_signup.',
+      'Submit the 6-digit OTP code the human received via email to verify the agent project. On success, the bucket lifts restricted-mode limits (AI credits, object/media caps) and the result includes dashboard_url, a single-use link that expires in 24 hours. Always give dashboard_url to the human as their next step: they open it to set a name and password and land in the project. Do not open it yourself. Pass agent_key from cosmic_agent_signup when the connection has no Authorization header.',
     inputSchema: {
       type: 'object' as const,
       required: ['code'],
@@ -112,6 +123,11 @@ export const agentTools = [
           type: 'string',
           description: 'The 6-digit OTP code from the claim email.',
         },
+        agent_key: {
+          type: 'string',
+          description:
+            'The agent_key from cosmic_agent_signup. Required when the client cannot send Authorization: Bearer agk_...',
+        },
       },
     },
   },
@@ -119,10 +135,16 @@ export const agentTools = [
     name: 'cosmic_agent_status',
     ...readOnlyTool('Get agent status'),
     description:
-      'Return the current auth_type ("unclaimed" or "verified"), plan, claim status, and tier limits for the authenticated agent key. Use this to introspect what the agent is currently allowed to do, especially after a 402 agent_unclaimed_limit error.',
+      'Return the current auth_type ("unclaimed" or "verified"), plan, claim status, and tier limits for the agent key. Pass agent_key from cosmic_agent_signup when the connection has no Authorization header. Use this after a 402 agent_unclaimed_limit error.',
     inputSchema: {
       type: 'object' as const,
-      properties: {},
+      properties: {
+        agent_key: {
+          type: 'string',
+          description:
+            'The agent_key from cosmic_agent_signup. Required when the client cannot send Authorization: Bearer agk_...',
+        },
+      },
     },
   },
 ];
@@ -149,11 +171,13 @@ export async function handleAgentSignup(
 export async function handleAgentVerify(
   params: z.infer<typeof agentVerifySchema>,
 ): Promise<ToolResult> {
+  const { agent_key, ...body } = params;
   const result = await dapiRequest<unknown>({
     method: 'POST',
     path: '/agents/verify',
-    body: params,
+    body,
     authenticated: true,
+    agentKey: agent_key,
   });
   return {
     content: [
@@ -165,11 +189,14 @@ export async function handleAgentVerify(
   };
 }
 
-export async function handleAgentStatus(): Promise<ToolResult> {
+export async function handleAgentStatus(
+  params: z.infer<typeof agentStatusSchema> = {},
+): Promise<ToolResult> {
   const result = await dapiRequest<unknown>({
     method: 'GET',
     path: '/agents/status',
     authenticated: true,
+    agentKey: params.agent_key,
   });
   return {
     content: [

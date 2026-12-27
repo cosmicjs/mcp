@@ -1,6 +1,28 @@
 # Install Cosmic MCP
 
-The hosted server needs no install. To add it in Grok Build (formerly Cursor), write this `.cursor/mcp.json`. Replace the slug and keys from the bucket's API Access settings at https://app.cosmicjs.com.
+Lead with signup if there is no Cosmic account. Use browser login or a project token for an existing project. Bucket keys still work.
+
+## No Cosmic account
+
+Connect with no credentials:
+
+```json
+{
+  "mcpServers": {
+    "cosmic-signup": {
+      "url": "https://mcp.cosmicjs.com/v1/agent"
+    }
+  }
+}
+```
+
+Call `cosmic_agent_signup` with the human's email. Keep `agent_key`, `read_key`, and `write_key`. Pass `agent_key` to `cosmic_agent_verify` and `cosmic_agent_status`. After signup, use the bucket endpoint with the returned keys. When verify succeeds, give the human `dashboard_url`.
+
+If the client has a terminal, `npx @cosmicjs/cli agent-signup` stores the keys and content commands work immediately.
+
+## Existing project
+
+Connect to the bucket endpoint. Prefer browser login when the client supports it. Otherwise send a [project API token](https://www.cosmicjs.com/docs/api/authentication#project-api-tokens):
 
 ```json
 {
@@ -8,16 +30,26 @@ The hosted server needs no install. To add it in Grok Build (formerly Cursor), w
     "cosmic": {
       "url": "https://mcp.cosmicjs.com/v1/buckets/your-bucket-slug",
       "headers": {
-        "Authorization": "Bearer your-bucket-read-key:your-bucket-write-key"
+        "Authorization": "Bearer cos_your-project-token"
       }
     }
   }
 }
 ```
 
-Read-only access uses `Bearer your-bucket-read-key` with no colon.
+Bucket keys still work: `Bearer your-bucket-read-key` for reads, or `Bearer your-bucket-read-key:your-bucket-write-key` for writes.
 
-If the client cannot use a remote URL, install the stdio server. Node.js 18 or newer is required.
+## Billing
+
+```
+https://mcp.cosmicjs.com/v1/account
+```
+
+Use an account token, or browser login. Call `cosmic_payment_link_create` and give the human `payment_url`.
+
+## Local stdio
+
+Node.js 18 or newer. Omit bucket credentials to start the signup tools.
 
 ```json
 {
@@ -27,14 +59,11 @@ If the client cannot use a remote URL, install the stdio server. Node.js 18 or n
       "args": ["-y", "@cosmicjs/mcp"],
       "env": {
         "COSMIC_BUCKET_SLUG": "your-bucket-slug",
-        "COSMIC_READ_KEY": "your-read-key",
-        "COSMIC_WRITE_KEY": "your-write-key"
+        "COSMIC_TOKEN": "cos_your-project-token"
       }
     }
   }
 }
 ```
 
-`COSMIC_WRITE_KEY` is optional. Without it, create, update, delete, and AI generation tools fail and the read tools still work.
-
-Success: the client lists tools whose names start with `cosmic_`, including `cosmic_objects_list`.
+Success: the client lists tools whose names start with `cosmic_`.

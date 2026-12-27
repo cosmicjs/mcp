@@ -1,1 +1,1 @@
-Manage Cosmic CMS content, media, object types, and AI generation from any MCP client.
+Sign up, manage Cosmic content, and create payment links from any MCP client.

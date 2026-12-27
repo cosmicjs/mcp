@@ -1,16 +1,12 @@
 #!/usr/bin/env node
 /**
- * Propagates package.json's version to the two places that must agree with it:
+ * Propagates package.json's version to the places that must agree with it:
  *
- *   - server.json: the MCP registry verifies that the npm package referenced by
- *     the manifest exists at exactly that version, so a stale value here fails
- *     `mcp-publisher publish`.
- *   - SERVER_VERSION in src/server.ts: reported to clients during initialize and
- *     served in the HTTP descriptor. This had already drifted to 1.2.0 while the
- *     package was at 1.5.0.
+ *   - server.json, server.agent.json, server.account.json
+ *   - SERVER_VERSION in src/server.ts
+ *   - .cursor-plugin/plugin.json
  *
- * Run automatically by `bun run version` after `changeset version`, so the
- * Version Packages commit always carries matching versions.
+ * Run automatically by `bun run version` after `changeset version`.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -28,27 +24,37 @@ if (!version) {
 
 const changed = [];
 
-// server.json: top-level version plus every npm package entry.
-const manifestPath = 'server.json';
-const manifest = JSON.parse(read(manifestPath));
-let manifestDirty = false;
-
-if (manifest.version !== version) {
-  manifest.version = version;
-  manifestDirty = true;
-}
-for (const pkg of manifest.packages ?? []) {
-  if (pkg.registryType === 'npm' && pkg.version !== version) {
-    pkg.version = version;
-    manifestDirty = true;
+function syncManifest(manifestPath) {
+  const manifest = JSON.parse(read(manifestPath));
+  let dirty = false;
+  if (manifest.version !== version) {
+    manifest.version = version;
+    dirty = true;
+  }
+  for (const pkg of manifest.packages ?? []) {
+    if (pkg.registryType === 'npm' && pkg.version !== version) {
+      pkg.version = version;
+      dirty = true;
+    }
+  }
+  if (dirty) {
+    writeFileSync(join(root, manifestPath), `${JSON.stringify(manifest, null, 2)}\n`);
+    changed.push(manifestPath);
   }
 }
-if (manifestDirty) {
-  writeFileSync(join(root, manifestPath), `${JSON.stringify(manifest, null, 2)}\n`);
-  changed.push(manifestPath);
+
+for (const manifestPath of ['server.json', 'server.agent.json', 'server.account.json']) {
+  syncManifest(manifestPath);
 }
 
-// src/server.ts: the SERVER_VERSION literal.
+const pluginPath = '.cursor-plugin/plugin.json';
+const plugin = JSON.parse(read(pluginPath));
+if (plugin.version !== version) {
+  plugin.version = version;
+  writeFileSync(join(root, pluginPath), `${JSON.stringify(plugin, null, 2)}\n`);
+  changed.push(pluginPath);
+}
+
 const serverPath = 'src/server.ts';
 const serverSource = read(serverPath);
 const versionPattern = /^export const SERVER_VERSION = '[^']*';$/m;
@@ -68,5 +74,5 @@ if (nextServerSource !== serverSource) {
 if (changed.length === 0) {
   console.log(`Versions already in sync at ${version}`);
 } else {
-  console.log(`Synced ${changed.join(' and ')} to ${version}`);
+  console.log(`Synced ${changed.join(', ')} to ${version}`);
 }

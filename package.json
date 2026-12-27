@@ -9,7 +9,14 @@
     "cms",
     "headless-cms",
     "ai",
-    "model-context-protocol"
+    "model-context-protocol",
+    "agents",
+    "ai-agents",
+    "agent",
+    "signup",
+    "claude",
+    "cursor",
+    "codex"
   ],
   "homepage": "https://www.cosmicjs.com",
   "repository": {

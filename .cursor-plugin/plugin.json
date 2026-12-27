@@ -1,8 +1,8 @@
 {
   "name": "cosmic",
   "displayName": "Cosmic",
-  "version": "1.7.1",
-  "description": "Manage Cosmic CMS content, media, object types, and AI generation from any MCP client.",
+  "version": "1.11.0",
+  "description": "Sign up, manage Cosmic content, and create payment links from any MCP client.",
   "author": {
     "name": "Cosmic",
     "email": "support@cosmicjs.com"
@@ -10,21 +10,25 @@
   "homepage": "https://www.cosmicjs.com/docs/mcp-server",
   "repository": "https://github.com/cosmicjs/mcp",
   "license": "MIT",
-  "keywords": ["mcp", "cms", "cosmic", "content"],
+  "keywords": ["mcp", "cms", "cosmic", "content", "agents", "signup"],
   "logo": "listing/logo.png",
   "variables": {
     "type": "object",
-    "required": ["COSMIC_BUCKET_SLUG", "COSMIC_READ_KEY"],
     "properties": {
       "COSMIC_BUCKET_SLUG": {
         "type": "string",
         "title": "Bucket slug",
-        "description": "Slug of the Cosmic bucket. Find it under Settings, API Access."
+        "description": "Slug of the Cosmic bucket. Leave empty to start with signup."
+      },
+      "COSMIC_TOKEN": {
+        "type": "string",
+        "title": "Project token",
+        "description": "Project API token (cos_...). Prefer this, or browser login, over bucket keys."
       },
       "COSMIC_READ_KEY": {
         "type": "string",
         "title": "Read key",
-        "description": "Bucket read key."
+        "description": "Bucket read key. Alternative to a project token."
       },
       "COSMIC_WRITE_KEY": {
         "type": "string",

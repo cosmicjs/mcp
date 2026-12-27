@@ -24,6 +24,9 @@ import { createServer, type ServerScope } from './server.js';
 function resolveScope(): ServerScope {
   const raw = (process.env.COSMIC_MCP_SCOPE ?? '').toLowerCase().trim();
   if (raw === 'agent' || raw === 'account') return raw;
+  if (raw === 'bucket') return 'bucket';
+  // No bucket credentials: start the signup tools so a fresh install works.
+  if (!process.env.COSMIC_BUCKET_SLUG?.trim()) return 'agent';
   return 'bucket';
 }
 
@@ -35,7 +38,7 @@ function validateConfig(scope: ServerScope): void {
       );
     } else {
       console.error(
-        '[cosmic-mcp] Agent scope: no COSMIC_AGENT_KEY set; only cosmic_agent_signup will work until you run it and capture the returned key.',
+        '[cosmic-mcp] Agent scope: no COSMIC_AGENT_KEY set. Pass agent_key from cosmic_agent_signup to verify and status.',
       );
     }
     return;

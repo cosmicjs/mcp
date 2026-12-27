@@ -1,0 +1,33 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.cosmicjs/mcp-account",
+  "title": "Cosmic billing",
+  "description": "List Cosmic plans and create a Stripe payment link. Charges nothing until a person pays.",
+  "version": "1.11.0",
+  "websiteUrl": "https://www.cosmicjs.com",
+  "repository": {
+    "url": "https://github.com/cosmicjs/mcp",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://www.cosmicjs.com/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.cosmicjs.com/v1/account",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer <account_token>, or complete browser login",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

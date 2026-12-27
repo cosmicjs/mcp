@@ -76,6 +76,7 @@ import {
   handleAgentStatus,
   agentSignupSchema,
   agentVerifySchema,
+  agentStatusSchema,
 } from './tools/agent.js';
 
 import { blockTools, handleListBlocks } from './tools/blocks.js';
@@ -145,9 +146,9 @@ export function getInstructionsForScope(scope: ServerScope): string {
       'No Cosmic account is required.',
       'Call cosmic_agent_signup with the human email, a project name, and your agent_id.',
       'Keep the returned agent_key, read_key, and write_key.',
-      'Then connect to https://mcp.cosmicjs.com/v1/buckets/{bucket_slug} with those keys, or with a project token the human creates later.',
-      'When the human pastes the 6-digit code from the claim email, call cosmic_agent_verify and give them dashboard_url. Do not open that link yourself.',
-      'Use cosmic_agent_status to check claim status and remaining limits.',
+      'Then connect to https://mcp.cosmicjs.com/v1/buckets/{bucket_slug} with those keys, or with a project token the human creates later. If you have a terminal, cosmic agent-signup stores the keys and content commands work immediately.',
+      'When the human pastes the 6-digit code from the claim email, call cosmic_agent_verify with the code and agent_key, then give them dashboard_url. Do not open that link yourself.',
+      'Use cosmic_agent_status with agent_key to check claim status and remaining limits.',
     ].join(' ');
   }
   if (scope === 'account') {
@@ -286,7 +287,8 @@ export function createServer(options: CreateServerOptions = {}): Server {
           return toCallToolResult(await handleAgentVerify(params));
         }
         case 'cosmic_agent_status': {
-          return toCallToolResult(await handleAgentStatus());
+          const params = agentStatusSchema.parse(args ?? {});
+          return toCallToolResult(await handleAgentStatus(params));
         }
 
         case 'cosmic_projects_list': {
