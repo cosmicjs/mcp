@@ -1,5 +1,11 @@
 # @cosmicjs/mcp
 
+## 1.12.0
+
+### Minor Changes
+
+- 67b980c: Let signup finish without changing connection headers, list the signup and account endpoints, and document browser login.
+
 ## 1.11.0
 
 ### Minor Changes
