@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.cosmicjs/mcp-agent",
+  "title": "Cosmic signup",
+  "description": "Create a Cosmic project with no account. Verify the email code and get a dashboard link.",
+  "version": "1.11.0",
+  "websiteUrl": "https://www.cosmicjs.com",
+  "repository": {
+    "url": "https://github.com/cosmicjs/mcp",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://www.cosmicjs.com/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.cosmicjs.com/v1/agent"
+    }
+  ]
+}

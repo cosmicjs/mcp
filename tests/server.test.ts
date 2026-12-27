@@ -15,7 +15,16 @@ describe('server instructions', () => {
     const text = getInstructionsForScope('agent');
     expect(text).toContain('cosmic_agent_signup');
     expect(text).toContain('cosmic_agent_verify');
+    expect(text).toContain('agent_key');
     expect(text).toContain('dashboard_url');
+  });
+
+  test('verify and status accept agent_key so a no-credential client can finish signup', () => {
+    const tools = getToolsForScope('agent');
+    const verify = tools.find((tool) => tool.name === 'cosmic_agent_verify');
+    const status = tools.find((tool) => tool.name === 'cosmic_agent_status');
+    expect(verify?.inputSchema.properties).toHaveProperty('agent_key');
+    expect(status?.inputSchema.properties).toHaveProperty('agent_key');
   });
 
   test('account instructions cover payment links', () => {

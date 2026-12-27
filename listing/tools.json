@@ -162,7 +162,7 @@
   {
     "name": "cosmic_agent_verify",
     "title": "Verify agent project",
-    "description": "Submit the 6-digit code from the claim email. Served at /v1/agent.",
+    "description": "Submit the 6-digit code from the claim email. Pass agent_key from signup if the connection has no header. Served at /v1/agent.",
     "scope": "agent",
     "readOnlyHint": false,
     "destructiveHint": false
@@ -170,7 +170,7 @@
   {
     "name": "cosmic_agent_status",
     "title": "Get agent status",
-    "description": "Read claim status, plan, and limits for the agent key. Served at /v1/agent.",
+    "description": "Read claim status, plan, and limits. Pass agent_key from signup if the connection has no header. Served at /v1/agent.",
     "scope": "agent",
     "readOnlyHint": true,
     "destructiveHint": false

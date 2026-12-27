@@ -1,8 +1,9 @@
 name: Publish MCP Registry Listing
 
-# Publishes server.json to registry.modelcontextprotocol.io whenever its version
-# is on npm but not yet in the registry. Runs after every npm publish attempt
-# and can be run by hand to backfill a missed version.
+# Publishes server.json, server.agent.json, and server.account.json to
+# registry.modelcontextprotocol.io whenever a version is on npm but not yet
+# in the registry. Fails if a new version cannot be published, so a missing
+# key or a skipped publish is visible.
 
 on:
   workflow_run:
@@ -33,20 +34,36 @@ jobs:
       - name: Check what needs publishing
         id: check
         run: |
-          name="$(jq -r .name server.json)"
+          set -euo pipefail
           version="$(jq -r .version server.json)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          listed="$(curl -fsS "https://registry.modelcontextprotocol.io/v0/servers?search=$name" \
-            | jq -r --arg v "$version" '[.servers[].server.version] | index($v) != null')"
-          if [ "$listed" = "true" ]; then
-            echo "$name $version is already listed."
+          needed=()
+          for file in server.json server.agent.json server.account.json; do
+            name="$(jq -r .name "$file")"
+            file_version="$(jq -r .version "$file")"
+            if [ "$file_version" != "$version" ]; then
+              echo "::error::$file is at $file_version, but server.json is at $version."
+              exit 1
+            fi
+            listed="$(curl -fsS "https://registry.modelcontextprotocol.io/v0/servers?search=$name" \
+              | jq -r --arg n "$name" --arg v "$version" '[.servers[] | select(.server.name == $n) | .server.version] | index($v) != null')"
+            if [ "$listed" = "true" ]; then
+              echo "$name $version is already listed."
+            else
+              echo "$name $version is not listed yet."
+              needed+=("$file")
+            fi
+          done
+          if [ "${#needed[@]}" -eq 0 ]; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
-          elif [ -z "$MCP_REGISTRY_PRIVATE_KEY" ]; then
-            echo "::warning::MCP_REGISTRY_PRIVATE_KEY is not set, so $name $version was not published to the MCP registry."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          if [ -z "$MCP_REGISTRY_PRIVATE_KEY" ]; then
+            echo "::error::MCP_REGISTRY_PRIVATE_KEY is not set, so ${needed[*]} could not be published to the MCP registry."
+            exit 1
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          printf 'files=%s\n' "${needed[*]}" >> "$GITHUB_OUTPUT"
 
       # The registry checks the npm package at exactly this version, and npm
       # can take several minutes to serve a version after accepting it.
@@ -68,7 +85,11 @@ jobs:
       - name: Publish to the MCP registry
         if: steps.check.outputs.publish == 'true'
         run: |
+          set -euo pipefail
           curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" \
             | tar xz mcp-publisher
           ./mcp-publisher login dns --algorithm ecdsap384 --domain cosmicjs.com --private-key "$MCP_REGISTRY_PRIVATE_KEY"
-          ./mcp-publisher publish
+          for file in ${{ steps.check.outputs.files }}; do
+            echo "Publishing $file"
+            ./mcp-publisher publish "$file"
+          done

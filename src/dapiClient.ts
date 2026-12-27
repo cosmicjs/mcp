@@ -49,17 +49,20 @@ export function getDapiBaseUrl(): string {
 
 /**
  * Resolve the agent_key to use for an authenticated call. Order of precedence:
- *   1. Per-request context (HTTP mode).
- *   2. COSMIC_AGENT_KEY env var (stdio mode).
- * Throws a Zod-friendly Error if neither is set.
+ *   1. Explicit argument on the tool call.
+ *   2. Per-request context (HTTP mode Authorization header).
+ *   3. COSMIC_AGENT_KEY env var (stdio mode).
+ * Throws a Zod-friendly Error if none is set.
  */
-export function getAgentKey(): string {
+export function getAgentKey(explicit?: string): string {
+  const fromArg = explicit?.trim();
+  if (fromArg) return fromArg;
   const ctx = agentRequestContextStorage.getStore();
   if (ctx?.agentKey) return ctx.agentKey;
   const env = process.env.COSMIC_AGENT_KEY?.trim();
   if (env) return env;
   throw new Error(
-    'Agent key is required. In HTTP mode, send `Authorization: Bearer agk_<...>`. In stdio mode, set COSMIC_AGENT_KEY.',
+    'Agent key is required. Pass agent_key from cosmic_agent_signup, send `Authorization: Bearer agk_<...>`, or set COSMIC_AGENT_KEY.',
   );
 }
 
@@ -81,6 +84,8 @@ interface DapiRequestOptions {
   body?: unknown;
   /** Send the agent key. */
   authenticated?: boolean;
+  /** Agent key from the tool call. Takes priority over the header and env. */
+  agentKey?: string;
   /** Send this token instead of the agent key. */
   token?: string;
 }
@@ -98,7 +103,7 @@ export async function dapiRequest<T>(opts: DapiRequestOptions): Promise<T> {
   const headers: Record<string, string> = { Origin: 'https://app.cosmicjs.com', ...opts.headers };
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
   if (opts.token || opts.authenticated) {
-    headers['Authorization'] = `Bearer ${opts.token ?? getAgentKey()}`;
+    headers['Authorization'] = `Bearer ${opts.token ?? getAgentKey(opts.agentKey)}`;
   }
 
   const res = await fetch(url, {

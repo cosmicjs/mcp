@@ -1,13 +1,13 @@
 # Cosmic
 
-One-liner (86 characters):
+One-liner:
 
-Manage Cosmic CMS content, media, object types, and AI generation from any MCP client.
+Sign up, manage Cosmic content, and create payment links from any MCP client.
 
 ## Short
 
-Official MCP server for the Cosmic headless CMS. Read and write content and media, edit object types, and generate text, images, video, and audio into a bucket.
+Official MCP server for Cosmic. An agent can create a project with no account, read and write content, and return a dashboard or payment link.
 
 ## Long
 
-Cosmic is a headless CMS with a hosted MCP server. An agent can list, create, update, and delete objects and media, change object types, and generate text, images, video, and audio into the media library. The hosted endpoint is `https://mcp.cosmicjs.com/v1/buckets/{bucket_slug}`. Send `Authorization: Bearer <read_key>` for read-only tools, or `Authorization: Bearer <read_key>:<write_key>` for writes. The same server installs locally with `npx -y @cosmicjs/mcp`. A separate signup endpoint, `https://mcp.cosmicjs.com/v1/agent`, lets an agent provision a project with no existing account.
+Cosmic is a headless CMS with a hosted MCP server. With no account, connect to `https://mcp.cosmicjs.com/v1/agent` and call `cosmic_agent_signup`. For an existing project, connect to `https://mcp.cosmicjs.com/v1/buckets/{bucket_slug}` with browser login or a project API token. Bucket keys still work. Billing uses `https://mcp.cosmicjs.com/v1/account`. The same server installs locally with `npx -y @cosmicjs/mcp`.

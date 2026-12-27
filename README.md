@@ -10,7 +10,7 @@ Contributor notes: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Existing project
 
-Connect to the bucket endpoint with a [project API token](https://www.cosmicjs.com/docs/api/authentication#project-api-tokens):
+Connect to the bucket endpoint. If the client supports MCP OAuth, complete Cosmic browser login: the bucket URL receives a project token, and the account URL receives an account token. Otherwise send a [project API token](https://www.cosmicjs.com/docs/api/authentication#project-api-tokens):
 
 ```
 https://mcp.cosmicjs.com/v1/buckets/{bucket_slug}
@@ -40,7 +40,7 @@ Then: list types, read the type schema, write objects.
 https://mcp.cosmicjs.com/v1/agent
 ```
 
-No credentials. Call `cosmic_agent_signup` with the human's email. Keep `agent_key`, `read_key`, and `write_key`. After signup, use the bucket endpoint. When the human pastes the 6-digit code, call `cosmic_agent_verify` and give them `dashboard_url`.
+No credentials. Call `cosmic_agent_signup` with the human's email. Keep `agent_key`, `read_key`, and `write_key`. Pass `agent_key` on `cosmic_agent_verify` and `cosmic_agent_status` if the client cannot set headers. After signup, use the bucket endpoint, or the CLI if you have a terminal. When the human pastes the 6-digit code, call `cosmic_agent_verify` and give them `dashboard_url`.
 
 Onboarding notes: https://www.cosmicjs.com/docs/ai-onboarding.md
 
@@ -57,9 +57,9 @@ Create an account token with `projects: read` and `billing: write`, and set bill
 
 | Scope | URL | Auth |
 |---|---|---|
-| Bucket | `https://mcp.cosmicjs.com/v1/buckets/{bucket_slug}` | Project token, or bucket keys |
-| Signup | `https://mcp.cosmicjs.com/v1/agent` | None for signup; `agent_key` after |
-| Billing | `https://mcp.cosmicjs.com/v1/account` | Account token |
+| Bucket | `https://mcp.cosmicjs.com/v1/buckets/{bucket_slug}` | Browser login, project token, or bucket keys |
+| Signup | `https://mcp.cosmicjs.com/v1/agent` | None for signup; `agent_key` argument or header after |
+| Billing | `https://mcp.cosmicjs.com/v1/account` | Browser login or account token |
 
 Bucket keys still work: `Authorization: Bearer <read_key>` for read-only, or `Bearer <read_key>:<write_key>` for full access. Prefer a project token.
 
@@ -98,10 +98,11 @@ npx -y @cosmicjs/mcp
 
 | Variable | Required | Description |
 |---|---|---|
-| `COSMIC_BUCKET_SLUG` | Yes | Bucket slug |
-| `COSMIC_TOKEN` | Yes, unless using bucket keys | Project API token |
+| `COSMIC_BUCKET_SLUG` | For bucket tools | Bucket slug. Omit it to start the signup tools |
+| `COSMIC_TOKEN` | For bucket tools, unless using bucket keys | Project API token |
 | `COSMIC_READ_KEY` | Only without a token | Bucket read key |
 | `COSMIC_WRITE_KEY` | No | Bucket write key |
+| `COSMIC_AGENT_KEY` | No | Agent key for verify and status. You can also pass `agent_key` on those tools |
 
 For billing tools instead, set `COSMIC_MCP_SCOPE=account` and put an account token in `COSMIC_TOKEN`.
 
@@ -174,8 +175,8 @@ These are on the agent endpoint.
 | Tool | Description |
 |---|---|
 | `cosmic_agent_signup` | Create an unclaimed project tied to a human email |
-| `cosmic_agent_verify` | Submit the 6-digit claim code |
-| `cosmic_agent_status` | Check claim status, limits, and bucket keys |
+| `cosmic_agent_verify` | Submit the 6-digit claim code. Pass `agent_key` if the connection has no header |
+| `cosmic_agent_status` | Check claim status, limits, and bucket keys. Pass `agent_key` if needed |
 
 ### Billing
 

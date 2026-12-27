@@ -8,5 +8,7 @@
   "repository": "https://github.com/cosmicjs/mcp",
   "npm": "https://www.npmjs.com/package/@cosmicjs/mcp",
   "registry": "https://registry.modelcontextprotocol.io/v0/servers?search=com.cosmicjs/mcp",
-  "hosted": "https://mcp.cosmicjs.com/v1/buckets/{bucket_slug}"
+  "hosted": "https://mcp.cosmicjs.com/v1/buckets/{bucket_slug}",
+  "signup": "https://mcp.cosmicjs.com/v1/agent",
+  "account": "https://mcp.cosmicjs.com/v1/account"
 }
