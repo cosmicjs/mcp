@@ -3,7 +3,7 @@
   "name": "com.cosmicjs/mcp-agent",
   "title": "Cosmic signup",
   "description": "Create a Cosmic project with no account. Verify the email code and get a dashboard link.",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "websiteUrl": "https://www.cosmicjs.com",
   "repository": {
     "url": "https://github.com/cosmicjs/mcp",
@@ -13,7 +13,9 @@
     {
       "src": "https://www.cosmicjs.com/favicon.svg",
       "mimeType": "image/svg+xml",
-      "sizes": ["any"]
+      "sizes": [
+        "any"
+      ]
     }
   ],
   "remotes": [
