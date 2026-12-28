@@ -1,7 +1,7 @@
 {
   "name": "cosmic",
   "displayName": "Cosmic",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "Sign up, manage Cosmic content, and create payment links from any MCP client.",
   "author": {
     "name": "Cosmic",
