@@ -92,6 +92,8 @@ import {
   getPaymentLinkSchema,
 } from './tools/billing.js';
 
+import { insightsTools, handleInsights, insightsSchema } from './tools/insights.js';
+
 import { formatToolError } from './errors.js';
 
 export const SERVER_NAME = 'cosmic-mcp';
@@ -133,7 +135,7 @@ function toCallToolResult(result: {
 
 export function getToolsForScope(scope: ServerScope) {
   if (scope === 'agent') return agentTools;
-  if (scope === 'account') return billingTools;
+  if (scope === 'account') return [...billingTools, ...insightsTools];
   return bucketTools;
 }
 
@@ -157,6 +159,7 @@ export function getInstructionsForScope(scope: ServerScope): string {
       'Call cosmic_projects_list, then cosmic_billing_options for the project or workspace, then cosmic_payment_link_create.',
       'Give the human the payment_url. Only a person can pay it.',
       'Check whether it was paid with cosmic_payment_link_get.',
+      'For website traffic, call cosmic_insights with a project_id from cosmic_projects_list.',
     ].join(' ');
   }
   return [
@@ -305,6 +308,10 @@ export function createServer(options: CreateServerOptions = {}): Server {
         case 'cosmic_payment_link_get': {
           const params = getPaymentLinkSchema.parse(args);
           return toCallToolResult(await handleGetPaymentLink(params));
+        }
+        case 'cosmic_insights': {
+          const params = insightsSchema.parse(args);
+          return toCallToolResult(await handleInsights(params));
         }
 
         default:

@@ -141,7 +141,7 @@ function getDescriptor() {
     protocolVersion: PROTOCOL_VERSION,
     transport: 'streamable-http',
     description:
-      'Cosmic CMS MCP server. Three scopes: `/v1/buckets/{slug}` for bucket-scoped tools (objects, media, types, AI gen) authenticated with bucket keys, `/v1/agent` for the agent signup flow (no prior credentials required) where an AI agent can provision a Cosmic project tied to a human email, and `/v1/account` for payment links for plans, AI tokens, and add-ons, authenticated with an account token.',
+      'Cosmic CMS MCP server. Three scopes: `/v1/buckets/{slug}` for bucket-scoped tools (objects, media, types, AI gen) authenticated with bucket keys, `/v1/agent` for the agent signup flow (no prior credentials required) where an AI agent can provision a Cosmic project tied to a human email, and `/v1/account` for payment links for plans, AI tokens, and add-ons, and for website analytics, authenticated with an account token.',
     endpoints: {
       bucket: '/v1/buckets/{bucket-slug}',
       agent: '/v1/agent',
