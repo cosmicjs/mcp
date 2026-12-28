@@ -44,14 +44,14 @@ No credentials. Call `cosmic_agent_signup` with the human's email. Keep `agent_k
 
 Onboarding notes: https://www.cosmicjs.com/docs/ai-onboarding.md
 
-### Need to upgrade, buy tokens, or add an add-on
+### Need to upgrade, buy tokens, add an add-on, or read website traffic
 
 ```
 https://mcp.cosmicjs.com/v1/account
 Authorization: Bearer cos_YOUR_ACCOUNT_TOKEN
 ```
 
-Create an account token with `projects: read` and `billing: write`, and set billing actions to **Ask**. Call `cosmic_projects_list`, `cosmic_billing_options`, then `cosmic_payment_link_create`. Give the human `payment_url`. Check payment with `cosmic_payment_link_get`.
+Create an account token with `projects: read` and `billing: write`, and set billing actions to **Ask**. Call `cosmic_projects_list`, `cosmic_billing_options`, then `cosmic_payment_link_create`. Give the human `payment_url`. Check payment with `cosmic_payment_link_get`. For website traffic, call `cosmic_insights` with a project ID. The token also needs `analytics: read`.
 
 ## Hosted endpoints
 
@@ -59,7 +59,7 @@ Create an account token with `projects: read` and `billing: write`, and set bill
 |---|---|---|
 | Bucket | `https://mcp.cosmicjs.com/v1/buckets/{bucket_slug}` | Browser login, project token, or bucket keys |
 | Signup | `https://mcp.cosmicjs.com/v1/agent` | None for signup; `agent_key` argument or header after |
-| Billing | `https://mcp.cosmicjs.com/v1/account` | Browser login or account token |
+| Billing and analytics | `https://mcp.cosmicjs.com/v1/account` | Browser login or account token |
 
 Bucket keys still work: `Authorization: Bearer <read_key>` for read-only, or `Bearer <read_key>:<write_key>` for full access. Prefer a project token.
 
@@ -178,7 +178,7 @@ These are on the agent endpoint.
 | `cosmic_agent_verify` | Submit the 6-digit claim code. Pass `agent_key` if the connection has no header |
 | `cosmic_agent_status` | Check claim status, limits, and bucket keys. Pass `agent_key` if needed |
 
-### Billing
+### Billing and analytics
 
 These are on the account endpoint.
 
@@ -188,6 +188,7 @@ These are on the account endpoint.
 | `cosmic_billing_options` | List plans, AI token packs, and add-ons, with prices |
 | `cosmic_payment_link_create` | Create a Stripe payment link. Charges nothing |
 | `cosmic_payment_link_get` | Check whether a payment link has been paid and applied |
+| `cosmic_insights` | Read website pageviews, visitors, top pages, sources, and custom events for a project |
 
 ## Support
 

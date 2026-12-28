@@ -78,7 +78,11 @@ export {
   billingOptionsSchema,
   createPaymentLinkSchema,
   getPaymentLinkSchema,
-} from './billing.js';
+}
+from './billing.js';
+
+// Insights tool (account scope)
+export { insightsTools, handleInsights, insightsSchema, insightsRange } from './insights.js';
 
 // Combined tool list
 export const allTools = [

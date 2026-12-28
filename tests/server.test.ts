@@ -33,6 +33,14 @@ describe('server instructions', () => {
     expect(text).toContain('payment_url');
   });
 
+  test('account scope reads Insights and asks for a project', () => {
+    const text = getInstructionsForScope('account');
+    expect(text).toContain('cosmic_insights');
+    const tool = getToolsForScope('account').find((t) => t.name === 'cosmic_insights');
+    expect(tool?.inputSchema.required).toEqual(['project_id']);
+    expect(tool?.annotations.readOnlyHint).toBe(true);
+  });
+
   test('createServer accepts each scope', () => {
     expect(createServer({ scope: 'bucket' })).toBeDefined();
     expect(createServer({ scope: 'agent' })).toBeDefined();

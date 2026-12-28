@@ -206,5 +206,13 @@
     "scope": "account",
     "readOnlyHint": true,
     "destructiveHint": false
+  },
+  {
+    "name": "cosmic_insights",
+    "title": "Read website analytics",
+    "description": "Read website pageviews, visitors, top pages, sources, and custom events for a project. Served at /v1/account.",
+    "scope": "account",
+    "readOnlyHint": true,
+    "destructiveHint": false
   }
 ]
