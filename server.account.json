@@ -3,7 +3,7 @@
   "name": "com.cosmicjs/mcp-account",
   "title": "Cosmic billing and analytics",
   "description": "List Cosmic plans, create a Stripe payment link, and read website analytics. Payment links charge nothing until a person pays.",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "websiteUrl": "https://www.cosmicjs.com",
   "repository": {
     "url": "https://github.com/cosmicjs/mcp",
