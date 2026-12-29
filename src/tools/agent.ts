@@ -13,7 +13,7 @@
  */
 
 import { z } from 'zod';
-import { dapiRequest } from '../dapiClient.js';
+import { dapiRequest, getAgentKey } from '../dapiClient.js';
 import type { ToolResult } from '../types.js';
 import { additiveTool, readOnlyTool } from './annotations.js';
 
@@ -51,6 +51,14 @@ export const agentSignupSchema = z.object({
     .describe(
       "Optional short summary of what the human asked for. Stored as the project's description so the human sees context when they claim.",
     ),
+  pickup_token: z
+    .string()
+    .min(16)
+    .max(128)
+    .optional()
+    .describe(
+      'The pickup_token from a previous cosmic_agent_signup response with code human_confirmation_required. Send it when you retry after the human confirms.',
+    ),
 });
 
 const agentKeyField = z
@@ -81,7 +89,7 @@ export const agentTools = [
     name: 'cosmic_agent_signup',
     ...additiveTool('Create agent project'),
     description:
-      'Create a new, unclaimed Cosmic project + bucket tied to a human email. Returns bucket keys (read_key, write_key) plus an agent_key the agent uses for verify/status. The bucket starts in restricted mode (no AI credits, max 50 objects, max 5 MB media). Cosmic emails the human a 6-digit OTP and a button that opens their dashboard; the human pastes the OTP back to the agent which calls cosmic_agent_verify to lift restrictions. If the email already belongs to a real Cosmic user, returns a 409; ask the human to log in and grant the agent a bucket key instead.',
+      'Create a new, unclaimed Cosmic project + bucket tied to a human email. Returns bucket keys (read_key, write_key) plus an agent_key the agent uses for verify/status. The bucket starts in restricted mode (no AI, max 50 objects, max 5 MB media). Cosmic emails the human a 6-digit OTP; the human pastes it back and the agent calls cosmic_agent_verify to raise starter limits. Full free-tier limits wait until the human opens dashboard_url and claims. If signup volume is high, the response is human_confirmation_required and includes pickup_token: save it, ask the human to open the confirmation email, then retry with pickup_token. If an unverified project already exists for the email, sign-up returns 409 agent_signup_pending unless you send the agent_key or pickup_token; recover keys with cosmic_agent_status. If the email already belongs to a real Cosmic user, returns a 409 with claim_existing_url; ask the human to log in.',
     inputSchema: {
       type: 'object' as const,
       required: ['human_email', 'project_name', 'agent_id'],
@@ -107,6 +115,11 @@ export const agentTools = [
           type: 'string',
           description: 'Optional summary of what the human asked for.',
         },
+        pickup_token: {
+          type: 'string',
+          description:
+            'pickup_token from a human_confirmation_required response. Send it when retrying after the human confirms.',
+        },
       },
     },
   },
@@ -114,7 +127,7 @@ export const agentTools = [
     name: 'cosmic_agent_verify',
     ...additiveTool('Verify agent project'),
     description:
-      'Submit the 6-digit OTP code the human received via email to verify the agent project. On success, the bucket lifts restricted-mode limits (AI credits, object/media caps) and the result includes dashboard_url, a single-use link that expires in 24 hours. Always give dashboard_url to the human as their next step: they open it to set a name and password and land in the project. Do not open it yourself. Pass agent_key from cosmic_agent_signup when the connection has no Authorization header.',
+      'Submit the 6-digit OTP code the human received via email to verify the agent project. On success, starter limits rise (a small AI allowance, more objects and media) and the result includes dashboard_url, a single-use link that expires in 24 hours. Always give dashboard_url to the human as their next step: they open it to set a name and password and land in the project. Full free-tier limits wait until they claim. Do not open the link yourself. Pass agent_key from cosmic_agent_signup when the connection has no Authorization header.',
     inputSchema: {
       type: 'object' as const,
       required: ['code'],
@@ -152,11 +165,19 @@ export const agentTools = [
 export async function handleAgentSignup(
   params: z.infer<typeof agentSignupSchema>,
 ): Promise<ToolResult> {
+  // If this client already holds an agent_key, send it so a retry for the
+  // same email can recover that project. A missing key is fine for a first signup.
+  let agentKey: string | undefined;
+  try {
+    agentKey = getAgentKey();
+  } catch {
+    agentKey = undefined;
+  }
   const result = await dapiRequest<unknown>({
     method: 'POST',
     path: '/agents/sign-up',
     body: params,
-    authenticated: false,
+    ...(agentKey ? { token: agentKey } : { authenticated: false }),
   });
   return {
     content: [

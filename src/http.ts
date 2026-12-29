@@ -360,6 +360,16 @@ function readBearer(req: IncomingMessage): string | undefined {
   return req.headers['authorization']?.match(/^Bearer\s+(.+)$/i)?.[1].trim() || undefined;
 }
 
+function requestClientIp(req: IncomingMessage): string | undefined {
+  const header = req.headers['x-forwarded-for'];
+  const raw = Array.isArray(header) ? header.join(',') : header;
+  if (typeof raw === 'string' && raw.length) {
+    const parts = raw.split(',').map((part) => part.trim()).filter(Boolean);
+    if (parts.length) return parts[parts.length - 1];
+  }
+  return req.socket.remoteAddress || undefined;
+}
+
 async function handleAgentMcpRequest(
   req: IncomingMessage,
   res: ServerResponse,
@@ -368,7 +378,10 @@ async function handleAgentMcpRequest(
   // public. cosmic_agent_verify and cosmic_agent_status will throw inside
   // their handlers (via `getAgentKey()`) if no key is present.
   const agentKey = readBearer(req);
-  return serveMcp(req, res, 'agent', (handle) => withAgentRequestContext({ agentKey }, handle));
+  const clientIp = requestClientIp(req);
+  return serveMcp(req, res, 'agent', (handle) =>
+    withAgentRequestContext({ agentKey, clientIp }, handle),
+  );
 }
 
 async function handleAccountMcpRequest(

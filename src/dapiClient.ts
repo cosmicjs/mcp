@@ -19,6 +19,8 @@ export interface AgentRequestContext {
   agentKey?: string;
   /** Account token for the account scope. */
   accountToken?: string;
+  /** Real caller IP, forwarded to dapi on hosted agent signup. */
+  clientIp?: string;
 }
 
 const agentRequestContextStorage = new AsyncLocalStorage<AgentRequestContext>();
@@ -104,6 +106,12 @@ export async function dapiRequest<T>(opts: DapiRequestOptions): Promise<T> {
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
   if (opts.token || opts.authenticated) {
     headers['Authorization'] = `Bearer ${opts.token ?? getAgentKey(opts.agentKey)}`;
+  }
+  const clientIp = agentRequestContextStorage.getStore()?.clientIp;
+  const mcpSecret = process.env.COSMIC_MCP_CLIENT_IP_SECRET?.trim();
+  if (clientIp && mcpSecret) {
+    headers['X-Cosmic-Client-IP'] = clientIp;
+    headers['X-Cosmic-MCP-Secret'] = mcpSecret;
   }
 
   const res = await fetch(url, {
