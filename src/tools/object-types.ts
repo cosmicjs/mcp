@@ -19,10 +19,12 @@ const metafieldSchema: z.ZodType<unknown> = z.lazy(() =>
         'text',
         'textarea',
         'rich-text',
+        'html',
         'html-textarea',
         'markdown',
         'number',
         'date',
+        'datetime',
         'switch',
         'select-dropdown',
         'select',
@@ -36,7 +38,7 @@ const metafieldSchema: z.ZodType<unknown> = z.lazy(() =>
         'parent',
       ])
       .describe(
-        'Metafield type. Prefer rich-text for new long-form content (markdown plus optional {{name /}} block tokens referencing existing bucket blocks, and inline object embeds {{object type="..." id="..." slug="..." /}} for existing objects); html-textarea is deprecated. "object"/"objects" are reserved block names.'
+        'Metafield type. Prefer rich-text for new long-form content (markdown plus optional {{name /}} block tokens referencing existing bucket blocks, and inline object embeds {{object type="..." id="..." slug="..." /}} for existing objects); html stores existing HTML markup exactly as sent, for imports and embeds; html-textarea is deprecated. date is YYYY-MM-DD; datetime is an ISO 8601 date and time stored in UTC. "object"/"objects" are reserved block names.'
       ),
     required: z.boolean().optional().describe('Whether this field is required'),
     value: z.unknown().optional().describe('Default value'),
@@ -161,10 +163,12 @@ export const objectTypeTools = [
                   'text',
                   'textarea',
                   'rich-text',
+                  'html',
                   'html-textarea',
                   'markdown',
                   'number',
                   'date',
+                  'datetime',
                   'switch',
                   'select-dropdown',
                   'select',
@@ -177,7 +181,7 @@ export const objectTypeTools = [
                   'repeater',
                   'parent',
                 ],
-                description: 'Metafield type. Prefer rich-text for new long-form content (markdown plus {{name /}} block tokens for existing bucket blocks and inline object embeds {{object type="..." id="..." slug="..." /}} for existing objects); html-textarea is deprecated. Prefer select over select-dropdown for new content models.',
+                description: 'Metafield type. Prefer rich-text for new long-form content (markdown plus {{name /}} block tokens for existing bucket blocks and inline object embeds {{object type="..." id="..." slug="..." /}} for existing objects); html stores existing HTML markup exactly as sent, for imports and embeds; html-textarea is deprecated. date is YYYY-MM-DD; datetime is an ISO 8601 date and time stored in UTC. Prefer select over select-dropdown for new content models.',
               },
               required: { type: 'boolean', description: 'Whether required' },
             },
