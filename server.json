@@ -3,7 +3,7 @@
   "name": "com.cosmicjs/mcp",
   "title": "Cosmic",
   "description": "Sign up, manage Cosmic content, and create payment links from any MCP client.",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "websiteUrl": "https://www.cosmicjs.com",
   "repository": {
     "url": "https://github.com/cosmicjs/mcp",
@@ -23,7 +23,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@cosmicjs/mcp",
-      "version": "1.13.1",
+      "version": "1.14.0",
       "transport": {
         "type": "stdio"
       },
