@@ -1,5 +1,11 @@
 # @cosmicjs/mcp
 
+## 1.14.0
+
+### Minor Changes
+
+- 04f9579: Object type tools accept two new metafield types: `html`, which stores existing markup exactly as sent, and `datetime`, which stores an ISO 8601 date and time in UTC.
+
 ## 1.13.1
 
 ### Patch Changes
